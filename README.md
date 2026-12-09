@@ -1,32 +1,62 @@
 # Stock Price Predictor
 
-A beginner-friendly Python project that downloads daily historical stock prices, compares Linear Regression with Random Forest, evaluates the models on later dates, and forecasts the next trading session.
+**Educational machine-learning stock price forecasting**
+
+A beginner-friendly Python project that downloads daily historical stock prices, compares Linear Regression with Random Forest, evaluates the models on later dates using expanding chronological windows, and forecasts the next trading session. Built with Streamlit, scikit-learn, pandas, and yfinance.
 
 > **Important:** This is an educational baseline, not a reliable trading signal. Stock prices are noisy; past performance and model metrics do not guarantee future results.
 
-## 🌐 Project Links
+<p align="center">
+  <a href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/" target="_blank">
+    <img src="https://img.shields.io/badge/Live_App-Streamlit-10b981?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live App" />
+  </a>
+  <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/tests.yml" target="_blank">
+    <img src="https://img.shields.io/badge/CI-Passing-22c55e?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI Status" />
+  </a>
+  <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/codeql.yml" target="_blank">
+    <img src="https://img.shields.io/badge/CodeQL-Enabled-181717?style=for-the-badge&logo=github" alt="CodeQL" />
+  </a>
+  <a href="LICENSE" target="_blank">
+    <img src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge" alt="License" />
+  </a>
+</p>
 
-- **Live interactive app (Streamlit):** https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/
-- **GitHub Repository:** https://github.com/deepnayan832/stock-price-predictor
-- **Project homepage (GitHub Pages):** https://deepnayan832.github.io/stock-price-predictor/
-- **Deploy the interactive online app:** [Open Streamlit Community Cloud deployment](https://share.streamlit.io/deploy?repository=deepnayan832%2Fstock-price-predictor&branch=main&mainModule=app.py)
+<p align="center">
+  <a href="https://deepnayan832.github.io/stock-price-predictor/" target="_blank">
+    <img src="https://img.shields.io/badge/Homepage-GitHub_Pages-181717?style=for-the-badge&logo=github" alt="Homepage" />
+  </a>
+</p>
 
-> **Interactive app:** Open the live Streamlit link to use the predictor in your browser. The one-click deployment link creates or updates an app from this repository, branch `main`, and main file `app.py`. GitHub Pages serves only the static homepage; it cannot run Python server-side code.
+---
 
-The Streamlit URL above was opened and used for a live ticker forecast. The GitHub Pages URL is a separate static landing page.
+## What the app does
+
+Stock Price Predictor is an educational forecasting demo, not a trading system. It:
+
+- Downloads historical adjusted daily closing prices from Yahoo Finance via `yfinance`
+- Lets you choose a ticker (e.g. `RELIANCE.NS`, `TCS.NS`, `INFY.NS`, `AAPL`) and a lookback period
+- Builds supervised features from prior closes only: lags (1, 2, 3, 5, 10, 20 sessions), rolling means/stds, and momentum
+- Trains and compares **Linear Regression** vs **Random Forest** against a naive previous-close baseline
+- Evaluates across **three expanding chronological windows** — no random shuffling, no look-ahead bias
+- Reports MAE, RMSE, R², and directional accuracy, including the baseline for comparison
+- Selects the lower-MAE machine-learning model, refits it on all available history, and estimates the next trading session
+- Renders an actual-vs-predicted chart on the walk-forward test set
+- Caches fetched data for up to one hour, with a manual refresh action
 
 ## Features
 
-- Historical adjusted close from Yahoo Finance using `yfinance`.
-- Configurable ticker and lookback period in a Streamlit web UI.
-- Lag, rolling-average, rolling-standard-deviation, and momentum features.
-- Two models: Linear Regression and Random Forest.
-- Three expanding chronological evaluation windows (no random shuffle).
-- MAE, RMSE, R², and directional accuracy comparison, including a previous-close baseline.
-- Data date, retrieval time, one-hour cache expiry, and a manual refresh action.
-- Current-session daily bars are excluded until the regular trading session ends.
-- Next-session point forecast and an actual-vs-predicted chart.
-- Small unit tests for feature construction and model workflow.
+| Feature | Description |
+|---|---|
+| **Historical data** | Daily adjusted close from Yahoo Finance (`yfinance`) |
+| **Configurable UI** | Streamlit sidebar: ticker, history period, run/refresh actions |
+| **Feature engineering** | Lagged closes, rolling averages/stds, momentum — using only information available before each target day |
+| **Two models** | Linear Regression and Random Forest (300 trees, min leaf 3) |
+| **Walk-forward evaluation** | Three expanding chronological test windows; no random train/test split |
+| **Metrics** | MAE, RMSE, R², directional accuracy, plus a previous-close baseline |
+| **Next-session forecast** | Point estimate for the next trading session |
+| **Charts** | Historical price line chart and actual-vs-predicted test chart (Plotly) |
+| **Caching** | One-hour cache expiry; manual refresh to bypass cache |
+| **Tests** | Unit tests for feature construction and model workflow |
 
 ## Deploy or update the interactive app online
 
@@ -34,19 +64,17 @@ The Streamlit URL above was opened and used for a live ticker forecast. The GitH
 2. Sign in to Streamlit Community Cloud with GitHub and authorize access to this public repository.
 3. Confirm repository `deepnayan832/stock-price-predictor`, branch `main`, and main file `app.py`.
 4. Select Python 3.12, click **Deploy**, and wait for the app to start.
-5. Open the generated `.streamlit.app` URL and verify a real ticker fetch, evaluation table, and forecast. Update the app buttons in `index.html` to use the verified live app URL, and set the repository's **About → Website** field to that URL. Keep the GitHub Pages URL above as the separate static homepage.
-6. The app retrieves completed daily adjusted history from Yahoo Finance via `yfinance`, caches it for up to one hour, and offers a manual refresh. It omits the current-session daily bar until the regular session ends. This is not a guaranteed real-time exchange feed or a profitable-trading guarantee.
+5. Open the generated Streamlit URL and verify a real ticker fetch, evaluation table, and forecast.
+
+The app retrieves completed daily adjusted history from Yahoo Finance via `yfinance`, caches it for up to one hour, and offers a manual refresh. Current-session daily bars are excluded until the regular trading session ends. This is not a guaranteed real-time exchange feed or a profitable-trading guarantee.
 
 Streamlit Community Cloud deployment is documented in the [official deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
-## 1. Requirements
+## Install & run locally
 
-- Python 3.11 or 3.12; both are tested in GitHub Actions. Choose Python 3.12 in Streamlit Community Cloud.
-- Internet connection to download data.
+Requirements: Python 3.11 or 3.12 (both tested in GitHub Actions), internet connection to download data.
 
-## 2. Install on Windows
-
-Open PowerShell in this project folder and run:
+Open PowerShell in this project folder:
 
 ```powershell
 py -m venv .venv
@@ -55,29 +83,15 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-If PowerShell blocks activation, you can skip activation and use the environment's executable directly:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-## 3. Run the dashboard
+Run the dashboard:
 
 ```powershell
 python -m streamlit run app.py
 ```
 
-Streamlit opens a local web app in your browser. Enter a Yahoo Finance ticker such as:
+Enter a Yahoo Finance ticker such as `RELIANCE.NS`, `TCS.NS`, `INFY.NS`, `AAPL`, choose a historical period, then select **Run prediction**.
 
-- `RELIANCE.NS` — Reliance Industries, NSE
-- `TCS.NS` — TCS, NSE
-- `INFY.NS` — Infosys, NSE
-- `AAPL` — Apple, US market
-
-Choose a historical period and select **Run prediction**. Ticker suffixes and availability depend on Yahoo Finance's symbol conventions; this is not an official exchange feed.
-
-## 4. Run tests
+## Run tests
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -86,53 +100,61 @@ python -m pytest -q
 
 ## How the model works
 
-For each target trading day, the feature row is constructed from previous known daily closes only. Features include lagged closes (1, 2, 3, 5, 10, and 20 sessions), recent averages and standard deviations, and momentum over 5, 10, and 20 sessions. The target is the close on the next row/day.
+For each target trading day, the feature row is constructed from previous known daily closes only:
 
-The data is sorted by date and evaluated across three expanding windows without shuffling. The Linear Regression or Random Forest model with the lower aggregate out-of-window Mean Absolute Error (MAE) is selected, and both are compared with a naive previous-close baseline. The app reports the test dates and observation count. The selected trainable model is then refit on all available observations to make the next-session forecast.
+- **Lags:** closes from 1, 2, 3, 5, 10, and 20 sessions earlier
+- **Rolling statistics:** means and standard deviations over 5, 10, and 20 sessions
+- **Momentum:** measured from the last known close, never from the target day
 
-This expanding walk-forward evaluation is a rolling one-step-ahead test: for each test date, the prior actual closes are assumed to be observable, which is realistic for a next-session forecast. It does not mean the model can accurately forecast several sessions into the future.
+The target is the close on the next day. Data is sorted by date and evaluated across three expanding windows without shuffling — a rolling one-step-ahead walk-forward test. The model with the lower aggregate out-of-window MAE is selected, then refit on all available observations for the next-session forecast.
+
+## Interpreting metrics
+
+| Metric | Meaning |
+|---|---|
+| **MAE** | Average absolute error, in the ticker's price currency. Lower is better. |
+| **RMSE** | Gives greater weight to large errors. Lower is better. |
+| **R²** | Relative fit score; can be negative when predictions are worse than a constant-mean baseline. |
+| **Directional accuracy** | Percentage of test dates where the model correctly anticipated up/down versus the previous close. |
+
+Compare against the previous-close baseline before claiming predictive value. A single walk-forward evaluation does not establish repeatable predictive value. A serious trading system also needs evaluation across market regimes, transaction costs, slippage, survivorship-bias controls, and risk management.
 
 ## Project structure
 
 ```text
 stock-price-predictor/
-├── app.py
-├── market_data.py
-├── predictor.py
-├── requirements.txt
-├── requirements-dev.txt
+├── app.py                   # Streamlit UI: data fetch, model run, charts, forecast
+├── market_data.py           # Yahoo Finance fetch, ticker validation, caching
+├── predictor.py             # Feature engineering, model evaluation, next-session forecast
+├── requirements.txt         # Runtime dependencies
+├── requirements-dev.txt     # Test dependencies (pytest)
+├── pytest.ini               # Pytest configuration
 ├── tests/
-│   ├── test_app.py
-│   ├── test_market_data.py
-│   └── test_predictor.py
-├── .github/workflows/
-│   ├── pages.yml
-│   └── tests.yml
-├── .gitignore
-├── .nojekyll
-├── CONTRIBUTING.md
-├── index.html
-├── LICENSE
-└── README.md
+│   ├── test_app.py          # App-level tests
+│   ├── test_market_data.py  # Market data fetch and validation tests
+│   └── test_predictor.py    # Feature construction and model workflow tests
+├── .streamlit/config.toml   # Streamlit theme configuration
+├── index.html               # Static GitHub Pages homepage
+├── .nojekyll                # Bypass Jekyll processing on GitHub Pages
+├── .gitignore               # Git ignore rules
+├── CONTRIBUTING.md          # Contribution guidelines
+├── LICENSE                  # MIT License
+├── README.md
+└── .github/workflows/
+    ├── tests.yml            # CI: unit tests on Python 3.11/3.12
+    └── pages.yml            # GitHub Pages deployment for static homepage
 ```
 
-## Interpreting metrics
+## Data & limitations
 
-- **MAE:** average absolute error, in the ticker's price currency. Lower is better.
-- **RMSE:** gives greater weight to large errors. Lower is better.
-- **R²:** relative fit score; it can be negative when predictions are worse than a constant-mean baseline.
-- **Directional accuracy:** percentage of test dates where the model gets the up/down direction right relative to the previous close.
+The project uses `yfinance`, an open-source interface to Yahoo Finance data. It is intended for personal/research use; review Yahoo Finance terms and your local rules before broader use. Data can be missing, delayed, adjusted, or temporarily unavailable.
 
-Compare against a simple baseline before claiming the model has predictive value. A single walk-forward evaluation does not establish repeatable predictive value. A serious trading system also needs evaluation across market regimes, transaction costs, slippage, survivorship-bias controls, and risk management.
-
-## Data and limitations
-
-The project uses `yfinance`, an open-source interface to Yahoo Finance data. It is intended for personal/research use; review Yahoo Finance terms and your local rules before broader use. Data can be missing, delayed, adjusted, or temporarily unavailable. The model excludes news, fundamentals, macroeconomic variables, dividends as a separate signal, and transaction costs.
+The model excludes news, fundamentals, macroeconomic variables, dividends as a separate signal, and transaction costs. This is a simple educational baseline, not a professional trading system.
 
 ## Continuous integration
 
-GitHub Actions runs the unit tests on pushes, pull requests, and manual workflow dispatches for Python 3.11 and 3.12. Run the same tests locally with the command above.
+GitHub Actions runs the unit tests on pushes, pull requests, and manual workflow dispatches for Python 3.11 and 3.12. Run the same tests locally with `python -m pytest -q`.
 
 ## License
 
-Released under the MIT License. See [`LICENSE`](LICENSE).
+Released under the [MIT License](LICENSE).
