@@ -1,23 +1,26 @@
 /**
  * 3D Financial Horizon & Holographic Volatility Wave Scene
- * Pure WebGL / Canvas implementation with zero external dependencies.
- * Designed for 60fps performance, battery efficiency, and mobile responsiveness.
+ * Canvas 2D projection of a simulated market scene.
  */
 
 (function () {
   'use strict';
 
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   function initStock3DScene() {
     var container = document.getElementById('stock-3d-canvas-container');
-    if (!container) return;
+    var chart2D = document.getElementById('stock-2d-chart-container');
+    var button3D = document.getElementById('view-toggle-3d');
+    var button2D = document.getElementById('view-toggle-2d');
+    if (!container || !chart2D || !button3D || !button2D) return;
 
     var canvas = document.createElement('canvas');
     canvas.className = 'stock-3d-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    container.appendChild(canvas);
-
     var ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
+    container.appendChild(canvas);
 
     var animId = null;
     var isVisible = true;
@@ -50,6 +53,7 @@
     }
 
     function resize() {
+      if (container.hidden) return;
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
@@ -61,51 +65,58 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      render();
     }
 
     window.addEventListener('resize', resize);
-    resize();
-
-    // Mouse / Touch perspective tilt
-    function onPointerMove(e) {
-      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    container.addEventListener('pointermove', function (e) {
+      if (reducedMotion.matches) return;
       var rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      var normX = ((clientX - rect.left) / rect.width) * 2 - 1;
-      var normY = ((clientY - rect.top) / rect.height) * 2 - 1;
+      var normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      var normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
 
       targetRotY = normX * 0.45;
       targetRotX = 0.35 - normY * 0.25;
-    }
-
-    window.addEventListener('mousemove', onPointerMove, { passive: true });
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    }, { passive: true });
 
     // IntersectionObserver for CPU/GPU power efficiency
     if ('IntersectionObserver' in window) {
       var observer = new IntersectionObserver(function (entries) {
         isVisible = entries[0].isIntersecting;
-        if (isVisible && !animId) {
-          loop();
-        }
+        syncAnimation();
       }, { threshold: 0.1 });
       observer.observe(canvas);
     }
 
-    function loop() {
-      if (!isVisible) {
-        animId = null;
+    function syncAnimation() {
+      if (container.hidden || !isVisible || reducedMotion.matches) {
+        if (animId !== null) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
         return;
       }
+      if (animId === null) animId = requestAnimationFrame(loop);
+    }
 
+    function loop() {
       time += 0.022;
       rotX += (targetRotX - rotX) * 0.08;
       rotY += (targetRotY - rotY) * 0.08;
 
       render();
       animId = requestAnimationFrame(loop);
+    }
+
+    function setView(show3D) {
+      container.hidden = !show3D;
+      chart2D.hidden = show3D;
+      button3D.setAttribute('aria-pressed', String(show3D));
+      button2D.setAttribute('aria-pressed', String(!show3D));
+      resize();
+      syncAnimation();
     }
 
     function render() {
@@ -216,21 +227,23 @@
       }
     }
 
-    loop();
+    button3D.addEventListener('click', function () { setView(true); });
+    button2D.addEventListener('click', function () { setView(false); });
+    reducedMotion.addEventListener('change', syncAnimation);
+    button3D.hidden = false;
+    setView(true);
   }
 
   // 3D Card Tilt Interaction
   function init3DCards() {
     var cards = document.querySelectorAll('.card, .metric, .visual, .step, .runbox');
-    var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
     cards.forEach(function (card) {
       card.addEventListener('mouseenter', function () {
         card.style.transition = 'transform 0.12s cubic-bezier(0.2, 0, 0, 1)';
       });
 
       card.addEventListener('mousemove', function (e) {
+        if (reducedMotion.matches) return;
         var rect = card.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -252,39 +265,13 @@
     });
   }
 
-  // View toggle between 3D Horizon & 2D Chart
-  function initViewToggle() {
-    var btn3D = document.getElementById('view-toggle-3d');
-    var btn2D = document.getElementById('view-toggle-2d');
-    var c3D = document.getElementById('stock-3d-canvas-container');
-    var c2D = document.getElementById('stock-2d-chart-container');
-
-    if (!btn3D || !btn2D || !c3D || !c2D) return;
-
-    btn3D.addEventListener('click', function () {
-      btn3D.classList.add('active');
-      btn2D.classList.remove('active');
-      c3D.style.display = 'block';
-      c2D.style.display = 'none';
-    });
-
-    btn2D.addEventListener('click', function () {
-      btn2D.classList.add('active');
-      btn3D.classList.remove('active');
-      c2D.style.display = 'block';
-      c3D.style.display = 'none';
-    });
-  }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       initStock3DScene();
       init3DCards();
-      initViewToggle();
     });
   } else {
     initStock3DScene();
     init3DCards();
-    initViewToggle();
   }
 })();

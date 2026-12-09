@@ -1,10 +1,13 @@
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 from streamlit.testing.v1 import AppTest
 
 import market_data
+from predictor import evaluate_models
 
 
 def test_dashboard_starts_without_requesting_market_data():
@@ -50,6 +53,17 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
     assert any("evaluation and forecast completed" in item.value for item in app.success)
     assert any("observations" in item.value for item in app.caption)
     assert fetch_calls == [("TEST.DEMO", "5y")]
+    assert [tab.label for tab in app.tabs] == ["2D comparison", "3D comparison"]
+    _, comparison_2d, comparison_3d = [json.loads(chart.proto.spec) for chart in app.get("plotly_chart")]
+    assert [trace["type"] for trace in comparison_2d["data"]] == ["scatter", "scatter"]
+
+    expected = evaluate_models(history["Close"]).test_predictions.tail(150)
+    assert [trace["name"] for trace in comparison_3d["data"]] == expected.columns.tolist()
+    for trace in comparison_3d["data"]:
+        assert trace["type"] == "scatter3d"
+        assert trace["x"] == expected.index.strftime("%Y-%m-%d").tolist()
+        assert trace["y"] == [trace["name"]] * len(expected)
+        assert trace["z"] == pytest.approx(expected[trace["name"]].tolist())
 
     app.form_submit_button[1].click().run()
 

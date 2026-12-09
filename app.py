@@ -120,8 +120,8 @@ with st.sidebar:
     with st.form("prediction_settings"):
         ticker = st.text_input("Yahoo Finance ticker", value="RELIANCE.NS", help="Examples: RELIANCE.NS, TCS.NS, INFY.NS, AAPL")
         period = st.selectbox("Historical data", HISTORICAL_PERIODS, index=2)
-        run_prediction = st.form_submit_button("Run prediction", type="primary", use_container_width=True)
-        refresh_data = st.form_submit_button("Refresh data and run", use_container_width=True)
+        run_prediction = st.form_submit_button("Run prediction", type="primary", width="stretch")
+        refresh_data = st.form_submit_button("Refresh data and run", width="stretch")
     st.markdown("---")
     st.caption("For NSE-listed Indian shares, Yahoo Finance symbols commonly end in `.NS`. BSE symbols commonly end in `.BO`.")
 
@@ -196,23 +196,57 @@ with left:
     fig_history = go.Figure()
     fig_history.add_trace(go.Scatter(x=close.index, y=close.values, mode="lines", name="Adjusted close"))
     fig_history.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-    st.plotly_chart(fig_history, use_container_width=True)
+    st.plotly_chart(fig_history, width="stretch")
 
 with right:
     st.subheader("Model comparison")
     metric_display = evaluation.metrics.copy()
     for col in ("MAE", "RMSE", "R²", "Directional Accuracy (%)"):
         metric_display[col] = metric_display[col].map(lambda x: f"{x:,.3f}" if pd.notna(x) else "N/A")
-    st.dataframe(metric_display, hide_index=True, use_container_width=True)
+    st.dataframe(metric_display, hide_index=True, width="stretch")
     st.caption(f"Chronological test segment starts {evaluation.split_date:%d %b %Y}. Lower MAE/RMSE is better; R² can be negative.")
 
 st.subheader("Actual vs predicted values on the walk-forward test")
 test = evaluation.test_predictions.tail(150)
-fig_test = go.Figure()
-fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual"))
-fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}"))
-fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-st.plotly_chart(fig_test, use_container_width=True)
+chart_2d, chart_3d = st.tabs(["2D comparison", "3D comparison"])
+with chart_2d:
+    fig_test = go.Figure()
+    fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual"))
+    fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}"))
+    fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
+    st.plotly_chart(fig_test, width="stretch")
+
+with chart_3d:
+    st.caption(f"Latest {len(test)} test sessions. Each series has its own lane. Drag to rotate or use the table below for exact values.")
+    dates = test.index.strftime("%Y-%m-%d").tolist()
+    series_colors = ("#6ce9c2", "#ffc872", "#83b7ff", "#e6a6fb")
+    fig_test_3d = go.Figure()
+    for series, color in zip(test.columns, series_colors, strict=True):
+        fig_test_3d.add_trace(go.Scatter3d(
+            x=dates,
+            y=[series] * len(test),
+            z=test[series].tolist(),
+            name=series,
+            mode="lines",
+            line=dict(color=color, width=6, dash="solid" if series == "Actual" else "dash"),
+            hovertemplate="%{y}<br>%{x|%d %b %Y}<br>Price %{z:,.2f}<extra></extra>",
+        ))
+    fig_test_3d.update_layout(
+        height=450,
+        margin=dict(l=4, r=4, t=8, b=4),
+        legend=dict(orientation="h", y=0),
+        scene=dict(
+            xaxis=dict(title="Test date", type="date", nticks=5),
+            yaxis=dict(title="", type="category", categoryorder="array", categoryarray=test.columns.tolist()),
+            zaxis=dict(title="Price", nticks=5),
+            aspectmode="manual",
+            aspectratio=dict(x=1.5, y=1, z=0.8),
+            camera=dict(eye=dict(x=1.5, y=-1.6, z=1.05), projection=dict(type="orthographic")),
+        ),
+    )
+    st.plotly_chart(fig_test_3d, width="stretch", config={"scrollZoom": False})
+    with st.expander("Walk-forward test values"):
+        st.dataframe(test.rename_axis("Test date"), width="stretch")
 
 with st.expander("How to interpret this result"):
     st.markdown(

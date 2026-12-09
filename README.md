@@ -135,6 +135,7 @@ stock-price-predictor/
 │   └── test_predictor.py    # Feature construction and model workflow tests
 ├── .streamlit/config.toml   # Streamlit theme configuration
 ├── index.html               # Static GitHub Pages homepage
+├── stock-3d-scene.js        # Canvas scene and visualization toggles
 ├── .nojekyll                # Bypass Jekyll processing on GitHub Pages
 ├── .gitignore               # Git ignore rules
 ├── CONTRIBUTING.md          # Contribution guidelines
@@ -144,6 +145,12 @@ stock-price-predictor/
     ├── tests.yml            # CI: unit tests on Python 3.11/3.12
     └── pages.yml            # GitHub Pages deployment for static homepage
 ```
+
+## Static homepage
+
+`index.html` is published by `.github/workflows/pages.yml` and offers a canvas-drawn 3D horizon plus a 2D SVG chart. **Both views use simulated sample values**; the page has no market-data feed and labels the data accordingly. Real evaluation happens in the Streamlit app.
+
+The scene respects `prefers-reduced-motion`: animation and pointer tilt stop when reduced motion is requested, and rendering pauses while the scene is outside the viewport.
 
 ## Data & limitations
 
