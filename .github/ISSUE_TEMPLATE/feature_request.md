@@ -1,23 +1,13 @@
 ---
 name: Feature request
-about: Suggest an idea for Stock Price Predictor
-title: "[FEATURE] "
-labels: ["enhancement"]
-assignees: ""
+about: Suggest an improvement to modeling, UI, or documentation
+title: "[Feature]: "
+labels: enhancement
 ---
 
-## Problem
+## Goal
+Describe the problem or improvement clearly.
 
-Is your feature request related to a problem? Please describe.
-
-## Proposed solution
-
-A clear and concise description of what you want to happen.
-
-## Alternatives considered
-
-A clear and concise description of any alternative solutions or features you've considered.
-
-## Additional context
-
-Add any other context about the feature request here.
+## Constraints
+- Preserves chronological walk-forward validation (zero look-ahead leakage)
+- Retains educational disclaimers and baseline comparison

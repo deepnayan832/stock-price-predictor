@@ -55,3 +55,5 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
 
     assert not app.exception
     assert fetch_calls == [("TEST.DEMO", "5y"), ("TEST.DEMO", "5y")]
+    assert len(app.get("download_button")) == 1
+

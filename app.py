@@ -195,7 +195,15 @@ with left:
 
     fig_history = go.Figure()
     fig_history.add_trace(go.Scatter(x=close.index, y=close.values, mode="lines", name="Adjusted close"))
-    fig_history.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
+    fig_history.update_layout(
+        height=420,
+        margin=dict(l=10, r=10, t=15, b=10),
+        xaxis_title="Date",
+        yaxis_title="Price",
+        hovermode="x unified",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+    )
     st.plotly_chart(fig_history, use_container_width=True)
 
 with right:
@@ -211,8 +219,25 @@ test = evaluation.test_predictions.tail(150)
 fig_test = go.Figure()
 fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual"))
 fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}"))
-fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
+fig_test.update_layout(
+    height=420,
+    margin=dict(l=10, r=10, t=15, b=10),
+    xaxis_title="Date",
+    yaxis_title="Price",
+    hovermode="x unified",
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+)
 st.plotly_chart(fig_test, use_container_width=True)
+
+safe_symbol = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in symbol)
+csv_bytes = evaluation.test_predictions.to_csv(index_label="Date").encode("utf-8")
+st.download_button(
+    "Download walk-forward predictions (CSV)",
+    data=csv_bytes,
+    file_name=f"{safe_symbol}_walk_forward_predictions.csv",
+    mime="text/csv",
+)
 
 with st.expander("How to interpret this result"):
     st.markdown(
