@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'">
   <meta name="description" content="An educational Python stock price prediction project comparing Linear Regression and Random Forest on historical price data.">
   <title>Stock Price Predictor | Machine Learning Project</title>
   <style>
@@ -12,8 +13,11 @@
     html{scroll-behavior:smooth}
     body{margin:0;background:radial-gradient(ellipse at 85% -10%,rgba(0,245,160,0.08) 0,transparent 45%),radial-gradient(ellipse at 15% 30%,rgba(59,130,246,0.07) 0,transparent 40%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden}
     a{color:inherit}
+    .skip-link{position:fixed;z-index:100;top:10px;left:10px;padding:10px 14px;border-radius:10px;background:#111b2d;color:var(--mint);border:1px solid rgba(0,245,160,0.4);font-weight:700;text-decoration:none;transform:translateY(-180%)}
+    .skip-link:focus{transform:translateY(0)}
+    button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
     .wrap{width:min(1160px,calc(100% - 40px));margin:auto}
-    nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;border-bottom:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(12px)}
+    nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px;padding:22px 0;border-bottom:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(12px)}
     .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:750;letter-spacing:-.02em}
     .logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#050c14;background:linear-gradient(135deg,var(--mint),#00c3ff);font-weight:900;box-shadow:0 0 20px rgba(0,245,160,0.35)}
     .navlinks{display:flex;gap:24px;align-items:center;color:var(--muted);font-size:14px}
@@ -94,6 +98,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#top">Skip to main content</a>
   <header class="wrap">
     <nav aria-label="Main navigation">
       <a class="brand" href="#top"><span class="logo">SP</span><span>Stock Price Predictor</span></a>
@@ -123,8 +128,8 @@
         <div class="visualtop">
           <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
           <div class="view-toggles" role="group" aria-label="Visualization mode">
-            <button class="view-toggle active" id="view-toggle-3d" type="button">3D Horizon</button>
-            <button class="view-toggle" id="view-toggle-2d" type="button">2D Chart</button>
+            <button class="view-toggle active" id="view-toggle-3d" type="button" aria-pressed="true" aria-controls="stock-3d-canvas-container">3D Horizon</button>
+            <button class="view-toggle" id="view-toggle-2d" type="button" aria-pressed="false" aria-controls="stock-2d-chart-container">2D Chart</button>
           </div>
         </div>
         <div id="stock-3d-canvas-container" class="stock-3d-box"></div>
@@ -222,22 +227,6 @@ python -m pip install -r requirements.txt</pre>
     <span>© 2026 Stock Price Predictor · Open-source educational project</span>
     <span><a href="https://github.com/deepnayan832/stock-price-predictor">Repository</a> · <a href="https://github.com/deepnayan832/stock-price-predictor/blob/main/README.md">Documentation</a></span>
   </footer>
-  <script>
-    document.querySelectorAll("button[data-copy]").forEach(function(button){
-      button.addEventListener("click", async function(){
-        var target = document.getElementById(button.getAttribute("data-copy"));
-        if (!target) return;
-        try {
-          await navigator.clipboard.writeText(target.textContent);
-          var original = button.textContent;
-          button.textContent = "Copied!";
-          window.setTimeout(function(){ button.textContent = original; }, 1400);
-        } catch (error) {
-          button.textContent = "Select and copy the commands";
-        }
-      });
-    });
-  </script>
-  <script src="stock-3d-scene.js"></script>
+  <script src="stock-3d-scene.js" defer></script>
 </body>
 </html>
