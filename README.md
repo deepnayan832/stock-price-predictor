@@ -60,6 +60,8 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 
 ## Deploy or update the interactive app online
 
+The GitHub Pages showcase uses simulated values for its 2D chart and 3D preview. You can pause and resume the 3D motion with the preview control. The preview also pauses when it is offscreen or when its tab is hidden, and follows the system reduced-motion preference. The Streamlit application is the entry point for historical data and model evaluation.
+
 1. Open the [one-click Streamlit deployment link](https://share.streamlit.io/deploy?repository=deepnayan832%2Fstock-price-predictor&branch=main&mainModule=app.py).
 2. Sign in to Streamlit Community Cloud with GitHub and authorize access to this public repository.
 3. Confirm repository `deepnayan832/stock-price-predictor`, branch `main`, and main file `app.py`.
@@ -135,6 +137,7 @@ stock-price-predictor/
 │   └── test_predictor.py    # Feature construction and model workflow tests
 ├── .streamlit/config.toml   # Streamlit theme configuration
 ├── index.html               # Static GitHub Pages homepage
+├── stock-3d-scene.js        # Canvas scene and visualization toggles
 ├── .nojekyll                # Bypass Jekyll processing on GitHub Pages
 ├── .gitignore               # Git ignore rules
 ├── CONTRIBUTING.md          # Contribution guidelines
@@ -144,6 +147,12 @@ stock-price-predictor/
     ├── tests.yml            # CI: unit tests on Python 3.11/3.12
     └── pages.yml            # GitHub Pages deployment for static homepage
 ```
+
+## Static homepage
+
+`index.html` is published by `.github/workflows/pages.yml` and offers a canvas-drawn 3D horizon plus a 2D SVG chart. **Both views use simulated sample values**; the page has no market-data feed and labels the data accordingly. Real evaluation happens in the Streamlit app.
+
+The scene respects `prefers-reduced-motion`: animation and pointer tilt stop when reduced motion is requested, and rendering pauses while the scene is outside the viewport.
 
 ## Data & limitations
 
