@@ -55,3 +55,18 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
 
     assert not app.exception
     assert fetch_calls == [("TEST.DEMO", "5y"), ("TEST.DEMO", "5y")]
+
+
+def test_showcase_security_3d_lifecycle_and_csv_export():
+    root = Path(__file__).resolve().parent.parent
+    index_html = (root / "index.html").read_text(encoding="utf-8")
+    scene_js = (root / "stock-3d-scene.js").read_text(encoding="utf-8")
+    app_py = (root / "app.py").read_text(encoding="utf-8")
+
+    assert "Content-Security-Policy" in index_html
+    assert "script-src 'self'" in index_html
+    assert "<script>" not in index_html
+    assert "initCopyButtons" in scene_js
+    assert "visibilitychange" in scene_js
+    assert "prefers-reduced-motion: reduce" in scene_js
+    assert "st.download_button" in app_py

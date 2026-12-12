@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
   <meta name="description" content="An educational Python stock price prediction project comparing Linear Regression and Random Forest on historical price data.">
-  <title>Stock Price Predictor | Machine Learning Project</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'">
+  <link rel="canonical" href="https://deepnayan832.github.io/stock-price-predictor/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stock Price Predictor | Machine Learning &amp; 3D Volatility Lab">
+  <meta property="og:description" content="Educational Python &amp; Streamlit stock forecasting lab comparing Linear Regression and Random Forest with chronological walk-forward validation.">
+  <meta property="og:url" content="https://deepnayan832.github.io/stock-price-predictor/">
+  <meta name="twitter:card" content="summary">
+  <title>Stock Price Predictor | Machine Learning &amp; 3D Volatility Lab</title>
   <style>
     :root{color-scheme:dark;--bg:#070c18;--panel:#0d1527;--panel2:#121e36;--text:#f3f6ff;--muted:#92a2c0;--line:#1f2e4c;--mint:#00f5a0;--blue:#3b82f6;--amber:#ffd58a;--glow:rgba(0,245,160,0.18)}
     *{box-sizing:border-box}
@@ -123,8 +130,8 @@
         <div class="visualtop">
           <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
           <div class="view-toggles" role="group" aria-label="Visualization mode">
-            <button class="view-toggle active" id="view-toggle-3d" type="button">3D Horizon</button>
-            <button class="view-toggle" id="view-toggle-2d" type="button">2D Chart</button>
+            <button class="view-toggle active" id="view-toggle-3d" type="button" aria-pressed="true">3D Horizon</button>
+            <button class="view-toggle" id="view-toggle-2d" type="button" aria-pressed="false">2D Chart</button>
           </div>
         </div>
         <div id="stock-3d-canvas-container" class="stock-3d-box"></div>
@@ -222,22 +229,6 @@ python -m pip install -r requirements.txt</pre>
     <span>© 2026 Stock Price Predictor · Open-source educational project</span>
     <span><a href="https://github.com/deepnayan832/stock-price-predictor">Repository</a> · <a href="https://github.com/deepnayan832/stock-price-predictor/blob/main/README.md">Documentation</a></span>
   </footer>
-  <script>
-    document.querySelectorAll("button[data-copy]").forEach(function(button){
-      button.addEventListener("click", async function(){
-        var target = document.getElementById(button.getAttribute("data-copy"));
-        if (!target) return;
-        try {
-          await navigator.clipboard.writeText(target.textContent);
-          var original = button.textContent;
-          button.textContent = "Copied!";
-          window.setTimeout(function(){ button.textContent = original; }, 1400);
-        } catch (error) {
-          button.textContent = "Select and copy the commands";
-        }
-      });
-    });
-  </script>
   <script src="stock-3d-scene.js"></script>
 </body>
 </html>
