@@ -214,6 +214,14 @@ fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", nam
 fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
 st.plotly_chart(fig_test, use_container_width=True)
 
+csv_export = evaluation.test_predictions.reset_index().to_csv(index=False).encode("utf-8")
+st.download_button(
+    label="Download walk-forward predictions (CSV)",
+    data=csv_export,
+    file_name=f"{symbol.lower().replace('^', 'idx_')}_walk_forward_predictions.csv",
+    mime="text/csv",
+)
+
 with st.expander("How to interpret this result"):
     st.markdown(
         """**MAE** is the average absolute price error on the test dates; it is expressed in the ticker's quoted currency. **RMSE** penalizes larger errors more strongly. **R²** measures fit relative to a constant-mean baseline and can be negative. **Directional accuracy** measures how often the model correctly anticipated whether the close rose or fell versus the previous close.
