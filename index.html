@@ -4,13 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="An educational Python stock price prediction project comparing Linear Regression and Random Forest on historical price data.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'">
+  <meta name="description" content="Educational Python machine-learning stock price predictor comparing Linear Regression and Random Forest on expanding walk-forward windows.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stock Price Predictor | Walk-Forward ML &amp; 3D Horizon">
+  <meta property="og:description" content="Compare Linear Regression and Random Forest against a naive baseline using expanding chronological evaluation windows.">
+  <meta property="og:url" content="https://deepnayan832.github.io/stock-price-predictor/">
+  <meta property="og:image" content="https://deepnayan832.github.io/stock-price-predictor/favicon.svg">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://deepnayan832.github.io/stock-price-predictor/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <title>Stock Price Predictor | Machine Learning Project</title>
   <style>
     :root{color-scheme:dark;--bg:#070c18;--panel:#0d1527;--panel2:#121e36;--text:#f3f6ff;--muted:#92a2c0;--line:#1f2e4c;--mint:#00f5a0;--blue:#3b82f6;--amber:#ffd58a;--glow:rgba(0,245,160,0.18)}
     *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:radial-gradient(ellipse at 85% -10%,rgba(0,245,160,0.08) 0,transparent 45%),radial-gradient(ellipse at 15% 30%,rgba(59,130,246,0.07) 0,transparent 40%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden}
+    html{scroll-behavior:smooth;overflow-x:clip}
+    body{margin:0;background:radial-gradient(ellipse at 85% -10%,rgba(0,245,160,0.08) 0,transparent 45%),radial-gradient(ellipse at 15% 30%,rgba(59,130,246,0.07) 0,transparent 40%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+    .skip-link{position:fixed;z-index:200;top:10px;left:10px;padding:10px 14px;border-radius:10px;background:#0d1527;color:#f3f6ff;border:1px solid rgba(0,245,160,0.45);font-weight:750;text-decoration:none;transform:translateY(-160%)}
+    .skip-link:focus{transform:translateY(0)}
+    button:focus-visible,a:focus-visible,summary:focus-visible,.stock-3d-box:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
     a{color:inherit}
     .wrap{width:min(1160px,calc(100% - 40px));margin:auto}
     nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;border-bottom:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(12px)}
@@ -40,8 +53,8 @@
     .visualtop{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
     .eyebrow{font-size:11px;color:var(--mint);text-transform:uppercase;letter-spacing:.12em;font-weight:800}
     
-    .view-toggles{display:inline-flex;padding:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px}
-    .view-toggle{background:none;border:none;color:var(--muted);padding:5px 12px;border-radius:7px;font-size:11px;font-weight:750;cursor:pointer;transition:all .18s ease}
+    .view-toggles{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px}
+    .view-toggle{background:none;border:none;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer;transition:all .18s ease}
     .view-toggle.active{background:rgba(0,245,160,0.15);color:var(--mint);box-shadow:0 2px 8px rgba(0,245,160,0.2)}
     
     .stock-3d-box{position:relative;width:100%;height:270px;border-radius:16px;background:radial-gradient(ellipse at center,rgba(0,245,160,0.06) 0,transparent 70%);overflow:hidden;cursor:grab}
@@ -89,11 +102,12 @@
     footer a:hover{text-decoration:underline}
     
     @media(max-width:860px){.hero{grid-template-columns:1fr;gap:36px;padding-top:48px}.grid3{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}.run{grid-template-columns:1fr}}
-    @media(max-width:480px){.wrap{width:min(100% - 24px,1160px)}.metrics{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.navlinks{gap:12px;font-size:12px}.hero{padding-top:36px}.stock-3d-box{height:220px}}
+    @media(max-width:560px){.wrap{width:min(100% - 24px,1160px)}nav{flex-wrap:wrap;gap:10px;padding:16px 0}.navlinks{width:100%;justify-content:space-between;gap:10px;font-size:12px}h1{font-size:clamp(30px,9vw,44px)}.hero{padding-top:32px}.visual{padding:16px;border-radius:20px}.visualtop{flex-direction:column;align-items:flex-start;gap:10px}.view-toggles{flex-wrap:wrap}.metrics{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.stock-3d-box{height:220px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#top">Skip to content</a>
   <header class="wrap">
     <nav aria-label="Main navigation">
       <a class="brand" href="#top"><span class="logo">SP</span><span>Stock Price Predictor</span></a>
@@ -106,11 +120,11 @@
     </nav>
   </header>
 
-  <main id="top" class="wrap">
+  <main id="top" class="wrap" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <span class="pill"><span class="dot"></span> Open-source ML project</span>
-        <h1 id="hero-title">Explore prices.<br><span>Test predictions.</span></h1>
+        <h1 id="hero-title">Explore prices. <br><span>Test predictions.</span></h1>
         <p class="lead">A Python machine-learning project that compares Linear Regression and Random Forest on historical stock prices, with expanding walk-forward evaluation instead of random train/test splits.</p>
         <div class="actions">
           <a class="btn primary" href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/">Launch live app <span aria-hidden="true">↗</span></a>
@@ -122,12 +136,14 @@
       <div class="visual" aria-label="Interactive 3D stock market horizon and model evaluation chart">
         <div class="visualtop">
           <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
-          <div class="view-toggles" role="group" aria-label="Visualization mode">
-            <button class="view-toggle active" id="view-toggle-3d" type="button">3D Horizon</button>
-            <button class="view-toggle" id="view-toggle-2d" type="button">2D Chart</button>
+          <div class="view-toggles" role="group" aria-label="Visualization and motion controls">
+            <button class="view-toggle active" id="view-toggle-3d" type="button" aria-pressed="true">3D Horizon</button>
+            <button class="view-toggle" id="view-toggle-2d" type="button" aria-pressed="false">2D Chart</button>
+            <button class="view-toggle" id="stock-pause-btn" type="button" aria-pressed="false">Pause</button>
+            <button class="view-toggle" id="stock-reset-btn" type="button">Reset</button>
           </div>
         </div>
-        <div id="stock-3d-canvas-container" class="stock-3d-box"></div>
+        <div id="stock-3d-canvas-container" class="stock-3d-box" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
         <div id="stock-2d-chart-container" style="display:none">
           <svg class="chart" viewBox="0 0 520 245" role="img" aria-label="Illustrative, not live, price chart">
             <defs>
@@ -220,24 +236,8 @@ python -m pip install -r requirements.txt</pre>
 
   <footer class="wrap">
     <span>© 2026 Stock Price Predictor · Open-source educational project</span>
-    <span><a href="https://github.com/deepnayan832/stock-price-predictor">Repository</a> · <a href="https://github.com/deepnayan832/stock-price-predictor/blob/main/README.md">Documentation</a></span>
+    <span><a href="https://github.com/deepnayan832/stock-price-predictor">Repository</a> · <a href="https://github.com/deepnayan832/stock-price-predictor/blob/main/README.md">Documentation</a> · <a href="https://github.com/deepnayan832/stock-price-predictor/blob/main/SECURITY.md">Security</a></span>
   </footer>
-  <script>
-    document.querySelectorAll("button[data-copy]").forEach(function(button){
-      button.addEventListener("click", async function(){
-        var target = document.getElementById(button.getAttribute("data-copy"));
-        if (!target) return;
-        try {
-          await navigator.clipboard.writeText(target.textContent);
-          var original = button.textContent;
-          button.textContent = "Copied!";
-          window.setTimeout(function(){ button.textContent = original; }, 1400);
-        } catch (error) {
-          button.textContent = "Select and copy the commands";
-        }
-      });
-    });
-  </script>
-  <script src="stock-3d-scene.js"></script>
+  <script src="stock-3d-scene.js" defer></script>
 </body>
 </html>
