@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
   <meta name="description" content="An educational Python stock price prediction project comparing Linear Regression and Random Forest on historical price data.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stock Price Predictor | Walk-forward evaluation">
+  <meta property="og:description" content="Compare historical stock price forecasts with a previous-close baseline across chronological test windows.">
+  <meta property="og:url" content="https://deepnayan832.github.io/stock-price-predictor/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Stock Price Predictor | Walk-forward evaluation">
+  <meta name="twitter:description" content="Compare historical stock price forecasts with a previous-close baseline across chronological test windows.">
+  <link rel="canonical" href="https://deepnayan832.github.io/stock-price-predictor/">
   <title>Stock Price Predictor | Machine Learning Project</title>
   <style>
     :root{color-scheme:dark;--bg:#070c18;--panel:#0d1527;--panel2:#121e36;--text:#f3f6ff;--muted:#92a2c0;--line:#1f2e4c;--mint:#00f5a0;--blue:#3b82f6;--amber:#ffd58a;--glow:rgba(0,245,160,0.18)}
@@ -119,7 +127,7 @@
 
       <div class="visual">
         <div class="visualtop">
-          <div><strong>Market visualization</strong></div>
+          <div><strong>Price and volatility preview</strong></div>
           <div class="view-toggles" role="group" aria-label="Visualization mode">
             <button class="view-toggle" id="view-toggle-3d" type="button" aria-pressed="false" aria-controls="stock-3d-canvas-container" hidden>3D Horizon</button>
             <button class="view-toggle" id="view-toggle-2d" type="button" aria-pressed="true" aria-controls="stock-2d-chart-container">2D Chart</button>
@@ -147,7 +155,8 @@
           <div class="metric"><b>RMSE</b><span>Penalizes large errors</span></div>
           <div class="metric"><b>R²</b><span>Relative fit score</span></div>
         </div>
-        <p class="visualnote">Both views use simulated values. Open the app to evaluate historical prices.</p>
+        <p class="visualnote">Simulated data in both views. The Streamlit app evaluates historical prices.</p>
+        <button class="copy" id="scene-motion" type="button" aria-controls="stock-3d-canvas-container" hidden>Pause 3D motion</button>
       </div>
     </section>
 

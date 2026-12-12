@@ -13,7 +13,8 @@
     var chart2D = document.getElementById('stock-2d-chart-container');
     var button3D = document.getElementById('view-toggle-3d');
     var button2D = document.getElementById('view-toggle-2d');
-    if (!container || !chart2D || !button3D || !button2D) return;
+    var motionButton = document.getElementById('scene-motion');
+    if (!container || !chart2D || !button3D || !button2D || !motionButton) return;
 
     var canvas = document.createElement('canvas');
     canvas.className = 'stock-3d-canvas';
@@ -23,7 +24,9 @@
     container.appendChild(canvas);
 
     var animId = null;
-    var isVisible = true;
+    var isVisible = !('IntersectionObserver' in window);
+    var motionPaused = false;
+    var previousFrame = null;
     var rotX = 0.35;
     var rotY = 0.2;
     var targetRotX = 0.35;
@@ -54,7 +57,7 @@
 
     function resize() {
       if (container.hidden) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
 
@@ -70,7 +73,7 @@
 
     window.addEventListener('resize', resize);
     container.addEventListener('pointermove', function (e) {
-      if (reducedMotion.matches) return;
+      if (reducedMotion.matches || motionPaused || e.pointerType === 'touch') return;
       var rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -87,24 +90,28 @@
         isVisible = entries[0].isIntersecting;
         syncAnimation();
       }, { threshold: 0.1 });
-      observer.observe(canvas);
+      observer.observe(container);
     }
 
     function syncAnimation() {
-      if (container.hidden || !isVisible || reducedMotion.matches) {
+      if (container.hidden || !isVisible || document.hidden || reducedMotion.matches || motionPaused) {
         if (animId !== null) {
           cancelAnimationFrame(animId);
           animId = null;
         }
+        previousFrame = null;
         return;
       }
       if (animId === null) animId = requestAnimationFrame(loop);
     }
 
-    function loop() {
-      time += 0.022;
-      rotX += (targetRotX - rotX) * 0.08;
-      rotY += (targetRotY - rotY) * 0.08;
+    function loop(timestamp) {
+      var elapsed = previousFrame === null ? 0 : Math.min(timestamp - previousFrame, 50);
+      previousFrame = timestamp;
+      time += elapsed * 0.00132;
+      var smoothing = 1 - Math.pow(0.92, elapsed / (1000 / 60));
+      rotX += (targetRotX - rotX) * smoothing;
+      rotY += (targetRotY - rotY) * smoothing;
 
       render();
       animId = requestAnimationFrame(loop);
@@ -115,7 +122,16 @@
       chart2D.hidden = show3D;
       button3D.setAttribute('aria-pressed', String(show3D));
       button2D.setAttribute('aria-pressed', String(!show3D));
+      motionButton.hidden = !show3D;
       resize();
+      syncAnimation();
+    }
+
+    function updateMotionPreference() {
+      motionButton.disabled = reducedMotion.matches;
+      motionButton.textContent = reducedMotion.matches
+        ? '3D motion off (system preference)'
+        : motionPaused ? 'Resume 3D motion' : 'Pause 3D motion';
       syncAnimation();
     }
 
@@ -229,8 +245,14 @@
 
     button3D.addEventListener('click', function () { setView(true); });
     button2D.addEventListener('click', function () { setView(false); });
-    reducedMotion.addEventListener('change', syncAnimation);
+    motionButton.addEventListener('click', function () {
+      motionPaused = !motionPaused;
+      updateMotionPreference();
+    });
+    reducedMotion.addEventListener('change', updateMotionPreference);
+    document.addEventListener('visibilitychange', syncAnimation);
     button3D.hidden = false;
+    updateMotionPreference();
     setView(true);
   }
 

@@ -60,6 +60,8 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 
 ## Deploy or update the interactive app online
 
+The GitHub Pages showcase uses simulated values for its 2D chart and 3D preview. You can pause and resume the 3D motion with the preview control. The preview also pauses when it is offscreen or when its tab is hidden, and follows the system reduced-motion preference. The Streamlit application is the entry point for historical data and model evaluation.
+
 1. Open the [one-click Streamlit deployment link](https://share.streamlit.io/deploy?repository=deepnayan832%2Fstock-price-predictor&branch=main&mainModule=app.py).
 2. Sign in to Streamlit Community Cloud with GitHub and authorize access to this public repository.
 3. Confirm repository `deepnayan832/stock-price-predictor`, branch `main`, and main file `app.py`.
