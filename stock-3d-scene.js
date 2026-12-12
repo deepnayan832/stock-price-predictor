@@ -13,7 +13,8 @@
 
     var canvas = document.createElement('canvas');
     canvas.className = 'stock-3d-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Interactive 3D financial volatility wave and candlestick horizon preview');
     container.appendChild(canvas);
 
     var ctx = canvas.getContext('2d', { alpha: true });
@@ -26,6 +27,9 @@
     var targetRotX = 0.35;
     var targetRotY = 0.2;
     var time = 0;
+    var lastTimestamp = 0;
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    function shouldAnimate() { return isVisible && !document.hidden && !(motionQuery && motionQuery.matches); }
 
     // Generate 3D Market Grid & Candlesticks
     var cols = 14;
@@ -50,7 +54,8 @@
     }
 
     function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var lowPower = window.innerWidth < 640 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+      var dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
 
@@ -83,26 +88,47 @@
     window.addEventListener('mousemove', onPointerMove, { passive: true });
     window.addEventListener('touchmove', onPointerMove, { passive: true });
 
-    // IntersectionObserver for CPU/GPU power efficiency
+    function syncAnimation() {
+      if (shouldAnimate()) {
+        if (!animId) {
+          lastTimestamp = performance.now();
+          animId = requestAnimationFrame(loop);
+        }
+      } else {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+        render();
+      }
+    }
+
+    document.addEventListener('visibilitychange', syncAnimation);
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', syncAnimation);
+    }
+
     if ('IntersectionObserver' in window) {
       var observer = new IntersectionObserver(function (entries) {
+        if (!entries[0]) return;
         isVisible = entries[0].isIntersecting;
-        if (isVisible && !animId) {
-          loop();
-        }
+        syncAnimation();
       }, { threshold: 0.1 });
       observer.observe(canvas);
     }
 
-    function loop() {
-      if (!isVisible) {
+    function loop(now) {
+      if (!shouldAnimate()) {
         animId = null;
         return;
       }
 
-      time += 0.022;
-      rotX += (targetRotX - rotX) * 0.08;
-      rotY += (targetRotY - rotY) * 0.08;
+      var dt = Math.min(Math.max(((now || performance.now()) - lastTimestamp) / 1000, 0), 0.1);
+      lastTimestamp = now || performance.now();
+
+      time += dt * 1.3;
+      rotX += (targetRotX - rotX) * Math.min(1, dt * 5);
+      rotY += (targetRotY - rotY) * Math.min(1, dt * 5);
 
       render();
       animId = requestAnimationFrame(loop);
@@ -216,7 +242,7 @@
       }
     }
 
-    loop();
+    syncAnimation();
   }
 
   // 3D Card Tilt Interaction
@@ -264,6 +290,8 @@
     btn3D.addEventListener('click', function () {
       btn3D.classList.add('active');
       btn2D.classList.remove('active');
+      btn3D.setAttribute('aria-pressed', 'true');
+      btn2D.setAttribute('aria-pressed', 'false');
       c3D.style.display = 'block';
       c2D.style.display = 'none';
     });
@@ -271,8 +299,28 @@
     btn2D.addEventListener('click', function () {
       btn2D.classList.add('active');
       btn3D.classList.remove('active');
+      btn2D.setAttribute('aria-pressed', 'true');
+      btn3D.setAttribute('aria-pressed', 'false');
       c2D.style.display = 'block';
       c3D.style.display = 'none';
+    });
+  }
+
+  // Copy command buttons (externalized for strict script-src 'self' CSP)
+  function initCopyButtons() {
+    document.querySelectorAll('button[data-copy]').forEach(function (button) {
+      button.addEventListener('click', async function () {
+        var target = document.getElementById(button.getAttribute('data-copy'));
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent);
+          var original = button.textContent;
+          button.textContent = 'Copied!';
+          window.setTimeout(function () { button.textContent = original; }, 1400);
+        } catch (error) {
+          button.textContent = 'Select and copy the commands';
+        }
+      });
     });
   }
 
@@ -281,10 +329,12 @@
       initStock3DScene();
       init3DCards();
       initViewToggle();
+      initCopyButtons();
     });
   } else {
     initStock3DScene();
     init3DCards();
     initViewToggle();
+    initCopyButtons();
   }
 })();
