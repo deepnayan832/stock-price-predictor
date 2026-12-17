@@ -133,7 +133,7 @@
         <p class="fine">Built with Python · scikit-learn · yfinance · Streamlit</p>
       </div>
 
-      <div class="visual" aria-label="Interactive 3D stock market horizon and model evaluation chart">
+      <div class="visual" role="group" aria-label="Interactive 3D stock market horizon and model evaluation chart">
         <div class="visualtop">
           <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
           <div class="view-toggles" role="group" aria-label="Visualization and motion controls">
@@ -143,7 +143,7 @@
             <button class="view-toggle" id="stock-reset-btn" type="button">Reset</button>
           </div>
         </div>
-        <div id="stock-3d-canvas-container" class="stock-3d-box" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
+        <div id="stock-3d-canvas-container" class="stock-3d-box" role="application" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
         <div id="stock-2d-chart-container" style="display:none">
           <svg class="chart" viewBox="0 0 520 245" role="img" aria-label="Illustrative, not live, price chart">
             <defs>
