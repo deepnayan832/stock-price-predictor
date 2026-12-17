@@ -1,8 +1,20 @@
 # Security Policy
 
+## Scope & Data Integrity
+
+**Stock Price Predictor** is an educational forecasting demo with zero authentication tokens, zero hardcoded credentials, and zero server database writes:
+- Daily adjusted close prices are downloaded read-only via `yfinance` and validated strictly with `validate_ticker_symbol` (`^[A-Z0-9^][A-Z0-9.^=_-]{0,19}\Z`) and positive finite close checks before feature construction.
+- The walk-forward pipeline strictly shifts features prior to each target day to prevent look-ahead leakage.
+
+## Hardening Controls
+
+- **CSV Formula Injection Protection (`CWE-1236`):** `safe_csv_cell()` neutralizes leading formula prefixes (`=`, `+`, `-`, `@`, tab, CR) on text fields inside walk-forward CSV downloads (`format_walk_forward_csv`).
+- **Strict Content Security Policy (`index.html`):** Static showcase restricts scripts to `'self'`, eliminates inline scripts, sets `object-src 'none'`, and disables unsafe embeds.
+- **Automated Verification:** Unit & AppTest suite runs via `python -m pytest -q` across CI and local verification.
+
 ## Supported versions
 
-The `main` branch is the supported version; there are no tagged releases yet.
+Security fixes target `main`.
 
 ## Reporting a vulnerability
 
@@ -12,27 +24,9 @@ Report suspected vulnerabilities privately through
 Do not open a public issue for a security problem. This is a
 single-maintainer project, so expect a best-effort response.
 
-## What this app touches
+## Hosting and market data
 
-- **No credentials.** The app needs no API key: `market_data.py` reads quotes
-  through `yfinance`, which is keyless. There is no secret to configure, so
-  there is no secret that could leak from this repository.
-- **No user data.** There are no accounts, no uploads and no file writes. The
-  Streamlit page holds everything in session memory and nothing is persisted.
-- **One outbound destination.** Requests go to Yahoo Finance via `yfinance`;
-  responses are cached in memory for one hour (`@st.cache_data(ttl=3600)`).
-- **Usage statistics off.** `.streamlit/config.toml` sets
-  `gatherUsageStats = false`, so Streamlit does not collect telemetry about
-  visitors.
-
-## If you deploy your own copy
-
-The app is published on Streamlit Community Cloud, which serves it over HTTPS
-and provides no shared state between visitors. If you self-host it, note that
-the app has **no authentication** — anyone who can reach the port can use it.
-Put it behind a proxy that adds authentication before exposing it to a
-network, and keep the dependency set current, since `yfinance` and `pandas`
-both parse data fetched from a third party.
+The dashboard uses `yfinance` without API keys. Market data can be cached across sessions. The application has no built-in login. If self-hosting, use an authenticated proxy to restrict access and keep dependencies current.
 
 ## Not a financial advisory tool
 

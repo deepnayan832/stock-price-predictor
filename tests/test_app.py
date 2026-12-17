@@ -55,3 +55,37 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
 
     assert not app.exception
     assert fetch_calls == [("TEST.DEMO", "5y"), ("TEST.DEMO", "5y")]
+
+
+def test_csv_formula_neutralization_and_walk_forward_export():
+    import app as stock_app
+
+    assert stock_app.safe_csv_cell("=CMD|'/C calc'!A0") == "'=CMD|'/C calc'!A0"
+    assert stock_app.safe_csv_cell("+1+1") == "'+1+1"
+    assert stock_app.safe_csv_cell("-danger") == "'-danger"
+    assert stock_app.safe_csv_cell("@SUM(A1)") == "'@SUM(A1)"
+    assert stock_app.safe_csv_cell(-12.5) == -12.5
+    assert stock_app.safe_csv_cell(104.25) == 104.25
+
+    df = pd.DataFrame(
+        {
+            "Actual": [100.0, 102.5],
+            "Linear Regression": [101.2, 102.0],
+        },
+        index=pd.to_datetime(["2026-01-02", "2026-01-05"]),
+    )
+    csv_text = stock_app.format_walk_forward_csv(df)
+    assert "Date,Actual,Linear Regression" in csv_text
+    assert "2026-01-02,100.0,101.2" in csv_text
+
+
+def test_showcase_csp_seo_and_security_assets():
+    root = Path(__file__).parents[1]
+    html = (root / "index.html").read_text(encoding="utf-8")
+    assert "script-src 'self'" in html
+    assert 'src="stock-3d-scene.js"' in html
+    assert "<script>\n" not in html
+    assert "./favicon.svg" in html
+    assert 'class="skip-link"' in html
+    for asset in ("favicon.svg", "robots.txt", "sitemap.xml", "SECURITY.md"):
+        assert (root / asset).is_file(), f"Missing {asset}"
