@@ -55,8 +55,10 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 | **Metrics** | MAE, RMSE, R², directional accuracy, plus a previous-close baseline |
 | **Next-session forecast** | Point estimate for the next trading session |
 | **Charts** | Historical price line chart and actual-vs-predicted test chart (Plotly) |
+| **Safe CSV export** | Export walk-forward test predictions to CSV with CWE-1236 formula-injection protection (`safe_csv_cell`) |
+| **3D Showcase** | Interactive 3D Volatility Horizon canvas with keyboard rotation, Pause/Resume & Reset controls, and strict `script-src 'self'` CSP |
 | **Caching** | One-hour cache expiry; manual refresh to bypass cache |
-| **Tests** | Unit tests for feature construction and model workflow |
+| **Tests** | Unit & Streamlit AppTest suite for feature construction, model workflow, CSV safety & showcase CSP |
 
 ## Deploy or update the interactive app online
 
@@ -134,7 +136,10 @@ stock-price-predictor/
 │   ├── test_market_data.py  # Market data fetch and validation tests
 │   └── test_predictor.py    # Feature construction and model workflow tests
 ├── .streamlit/config.toml   # Streamlit theme configuration
-├── index.html               # Static GitHub Pages homepage
+├── index.html               # Static GitHub Pages homepage (strict CSP, SEO, responsive)
+├── stock-3d-scene.js        # Interactive 3D volatility horizon & card tilt controls
+├── favicon.svg / robots.txt / sitemap.xml
+├── SECURITY.md              # Security controls & vulnerability reporting policy
 ├── .nojekyll                # Bypass Jekyll processing on GitHub Pages
 ├── .gitignore               # Git ignore rules
 ├── CONTRIBUTING.md          # Contribution guidelines
