@@ -8,7 +8,7 @@
 
 ## Hardening Controls
 
-- **CSV Formula Injection Protection (`CWE-1236`):** `safe_csv_cell()` neutralizes leading formula prefixes (`=`, `+`, `-`, `@`, tab, CR) on text fields inside walk-forward CSV downloads (`format_walk_forward_csv`).
+- **CSV Formula Injection Protection (`CWE-1236`):** `safe_csv_cell()` neutralizes leading formula prefixes (`=`, `+`, `-`, `@`, tab, CR) even after leading whitespace in text fields and headers inside walk-forward CSV downloads (`format_walk_forward_csv`).
 - **Strict Content Security Policy (`index.html`):** Static showcase restricts scripts to `'self'`, eliminates inline scripts, sets `object-src 'none'`, and disables unsafe embeds.
 - **Automated Verification:** Unit & AppTest suite runs via `python -m pytest -q` across CI and local verification.
 

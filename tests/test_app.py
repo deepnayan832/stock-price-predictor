@@ -48,6 +48,7 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
 
     assert not app.exception
     assert any("evaluation and forecast completed" in item.value for item in app.success)
+    assert len(app.get("download_button")) == 1
     assert any("observations" in item.value for item in app.caption)
     assert fetch_calls == [("TEST.DEMO", "5y")]
 
@@ -58,12 +59,13 @@ def test_dashboard_renders_forecast_and_refreshes_cached_history(monkeypatch):
 
 
 def test_csv_formula_neutralization_and_walk_forward_export():
-    import app as stock_app
+    import csv_export as stock_app
 
     assert stock_app.safe_csv_cell("=CMD|'/C calc'!A0") == "'=CMD|'/C calc'!A0"
     assert stock_app.safe_csv_cell("+1+1") == "'+1+1"
     assert stock_app.safe_csv_cell("-danger") == "'-danger"
     assert stock_app.safe_csv_cell("@SUM(A1)") == "'@SUM(A1)"
+    assert stock_app.safe_csv_cell("  =1+2") == "'  =1+2"
     assert stock_app.safe_csv_cell(-12.5) == -12.5
     assert stock_app.safe_csv_cell(104.25) == 104.25
 
@@ -89,3 +91,10 @@ def test_showcase_csp_seo_and_security_assets():
     assert 'class="skip-link"' in html
     for asset in ("favicon.svg", "robots.txt", "sitemap.xml", "SECURITY.md"):
         assert (root / asset).is_file(), f"Missing {asset}"
+
+
+def test_pages_build_publishes_linked_assets():
+    root = Path(__file__).parents[1]
+    pages = (root / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    for asset in ("stock-3d-scene.js", "robots.txt", "sitemap.xml", "favicon.svg"):
+        assert asset in pages

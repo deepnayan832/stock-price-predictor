@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
 
+from csv_export import format_walk_forward_csv
 from market_data import HISTORICAL_PERIODS, fetch_daily_history, validate_ticker_symbol
 
 logger = logging.getLogger(__name__)
@@ -13,27 +14,17 @@ logger = logging.getLogger(__name__)
 st.set_page_config(page_title="Stock Price Predictor", page_icon="📈", layout="wide")
 
 
-_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-
-
-def safe_csv_cell(value: object) -> object:
-    """Neutralize spreadsheet formula-injection prefixes (CWE-1236) on text cells while keeping numbers intact."""
-    if value is None or isinstance(value, (bool, int, float)):
-        return value
-    text = str(value)
-    if text and text[0] in _CSV_FORMULA_PREFIXES:
-        return "'" + text
-    return text
-
-
-def format_walk_forward_csv(predictions: pd.DataFrame) -> str:
-    """Serialize walk-forward predictions with ISO date index and neutralized text headers/cells."""
-    export_df = predictions.copy()
-    export_df.insert(0, "Date", export_df.index.strftime("%Y-%m-%d"))
-    sanitized = pd.DataFrame(
-        {safe_csv_cell(col): [safe_csv_cell(v) for v in export_df[col]] for col in export_df.columns}
+@st.fragment
+def download_forecast(symbol: str, predictions: pd.DataFrame) -> None:
+    """Keep the result visible when Streamlit reruns the download widget."""
+    st.download_button(
+        "Download walk-forward predictions CSV",
+        data=format_walk_forward_csv(predictions),
+        file_name=f"{symbol.lower().replace('^', 'idx_')}-walk-forward-predictions.csv",
+        mime="text/csv",
     )
-    return sanitized.to_csv(index=False)
+
+
 st.markdown(
     """
     <style>
@@ -237,13 +228,7 @@ fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", nam
 fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
 st.plotly_chart(fig_test, use_container_width=True)
 
-export_csv = format_walk_forward_csv(evaluation.test_predictions)
-st.download_button(
-    "Download walk-forward predictions CSV",
-    data=export_csv,
-    file_name=f"{symbol.lower()}-walk-forward-predictions.csv",
-    mime="text/csv",
-)
+download_forecast(symbol, evaluation.test_predictions)
 
 with st.expander("How to interpret this result"):
     st.markdown(

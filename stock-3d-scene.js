@@ -1,6 +1,6 @@
 /**
  * 3D Financial Horizon & Holographic Volatility Wave Scene
- * Pure WebGL / Canvas implementation with zero external dependencies.
+ * Canvas 2D projection of simulated data.
  * Designed for 60fps performance, battery efficiency, and mobile responsiveness.
  */
 
@@ -50,7 +50,7 @@
     }
 
     function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
 
@@ -61,9 +61,14 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      render();
     }
 
     window.addEventListener('resize', resize);
+    container.addEventListener('viewchange', function () {
+      if (container.style.display !== 'none') resize();
+      syncLoop();
+    });
     resize();
 
     var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -73,7 +78,7 @@
     var resetBtn = document.getElementById('stock-reset-btn');
 
     function syncLoop() {
-      if (isVisible && !document.hidden && !isPaused && !prefersReduced) {
+      if (container.style.display !== 'none' && isVisible && !document.hidden && !isPaused && !prefersReduced) {
         if (!animId) animId = requestAnimationFrame(loop);
       } else {
         if (animId) {
@@ -117,6 +122,7 @@
     });
 
     if (pauseBtn) {
+      pauseBtn.disabled = prefersReduced;
       pauseBtn.addEventListener('click', function () {
         isPaused = !isPaused;
         pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
@@ -136,12 +142,13 @@
       });
     }
 
-    window.addEventListener('mousemove', onPointerMove, { passive: true });
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    canvas.addEventListener('mousemove', onPointerMove, { passive: true });
+    canvas.addEventListener('touchmove', onPointerMove, { passive: true });
     document.addEventListener('visibilitychange', syncLoop);
     if (motionQuery && motionQuery.addEventListener) {
       motionQuery.addEventListener('change', function (e) {
         prefersReduced = e.matches;
+        if (pauseBtn) pauseBtn.disabled = prefersReduced;
         syncLoop();
       });
     }
@@ -155,14 +162,17 @@
       observer.observe(canvas);
     }
 
-    function loop() {
+    var previousTime;
+    function loop(timestamp) {
       animId = null;
       if (!isVisible || document.hidden || isPaused || prefersReduced) {
         render();
         return;
       }
 
-      time += 0.022;
+      var now = timestamp ?? performance.now();
+      time += Math.min(64, now - (previousTime ?? now)) * 0.00132;
+      previousTime = now;
       rotX += (targetRotX - rotX) * 0.08;
       rotY += (targetRotY - rotY) * 0.08;
 
@@ -331,6 +341,7 @@
       btn2D.setAttribute('aria-pressed', 'false');
       c3D.style.display = 'block';
       c2D.style.display = 'none';
+      c3D.dispatchEvent(new Event('viewchange'));
     });
 
     btn2D.addEventListener('click', function () {
@@ -340,6 +351,7 @@
       btn3D.setAttribute('aria-pressed', 'false');
       c2D.style.display = 'block';
       c3D.style.display = 'none';
+      c3D.dispatchEvent(new Event('viewchange'));
     });
   }
 
