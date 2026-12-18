@@ -66,8 +66,27 @@
     window.addEventListener('resize', resize);
     resize();
 
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var prefersReduced = Boolean(motionQuery && motionQuery.matches);
+    var isPaused = false;
+    var pauseBtn = document.getElementById('stock-pause-btn');
+    var resetBtn = document.getElementById('stock-reset-btn');
+
+    function syncLoop() {
+      if (isVisible && !document.hidden && !isPaused && !prefersReduced) {
+        if (!animId) animId = requestAnimationFrame(loop);
+      } else {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+        render();
+      }
+    }
+
     // Mouse / Touch perspective tilt
     function onPointerMove(e) {
+      if (isPaused || prefersReduced) return;
       var clientX = e.touches ? e.touches[0].clientX : e.clientX;
       var clientY = e.touches ? e.touches[0].clientY : e.clientY;
       var rect = canvas.getBoundingClientRect();
@@ -80,23 +99,66 @@
       targetRotX = 0.35 - normY * 0.25;
     }
 
+    container.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); targetRotY -= 0.18; }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); targetRotY += 0.18; }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); targetRotX -= 0.12; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); targetRotX += 0.12; }
+      else if (e.key.toLowerCase() === 'r' || e.key === '0') {
+        e.preventDefault();
+        targetRotX = 0.35;
+        targetRotY = 0;
+      } else {
+        return;
+      }
+      rotX = targetRotX;
+      rotY = targetRotY;
+      render();
+    });
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', function () {
+        isPaused = !isPaused;
+        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+        pauseBtn.setAttribute('aria-pressed', String(isPaused));
+        syncLoop();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        targetRotX = 0.35;
+        targetRotY = 0;
+        rotX = 0.35;
+        rotY = 0;
+        time = 0;
+        render();
+      });
+    }
+
     window.addEventListener('mousemove', onPointerMove, { passive: true });
     window.addEventListener('touchmove', onPointerMove, { passive: true });
+    document.addEventListener('visibilitychange', syncLoop);
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', function (e) {
+        prefersReduced = e.matches;
+        syncLoop();
+      });
+    }
 
     // IntersectionObserver for CPU/GPU power efficiency
     if ('IntersectionObserver' in window) {
       var observer = new IntersectionObserver(function (entries) {
-        isVisible = entries[0].isIntersecting;
-        if (isVisible && !animId) {
-          loop();
-        }
+        isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        syncLoop();
       }, { threshold: 0.1 });
       observer.observe(canvas);
     }
 
     function loop() {
-      if (!isVisible) {
-        animId = null;
+      animId = null;
+      if (!isVisible || document.hidden || isPaused || prefersReduced) {
+        render();
         return;
       }
 
@@ -217,6 +279,7 @@
     }
 
     loop();
+    if (prefersReduced || isPaused) render();
   }
 
   // 3D Card Tilt Interaction
@@ -264,6 +327,8 @@
     btn3D.addEventListener('click', function () {
       btn3D.classList.add('active');
       btn2D.classList.remove('active');
+      btn3D.setAttribute('aria-pressed', 'true');
+      btn2D.setAttribute('aria-pressed', 'false');
       c3D.style.display = 'block';
       c2D.style.display = 'none';
     });
@@ -271,8 +336,26 @@
     btn2D.addEventListener('click', function () {
       btn2D.classList.add('active');
       btn3D.classList.remove('active');
+      btn2D.setAttribute('aria-pressed', 'true');
+      btn3D.setAttribute('aria-pressed', 'false');
       c2D.style.display = 'block';
       c3D.style.display = 'none';
+    });
+  }
+
+  function initCopyButtons() {
+    document.querySelectorAll('button[data-copy]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var target = document.getElementById(button.getAttribute('data-copy'));
+        if (!target || !navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(target.textContent || '').then(function () {
+          var original = button.textContent;
+          button.textContent = 'Copied!';
+          window.setTimeout(function () { button.textContent = original; }, 1400);
+        }).catch(function () {
+          button.textContent = 'Select and copy';
+        });
+      });
     });
   }
 
@@ -281,10 +364,12 @@
       initStock3DScene();
       init3DCards();
       initViewToggle();
+      initCopyButtons();
     });
   } else {
     initStock3DScene();
     init3DCards();
     initViewToggle();
+    initCopyButtons();
   }
 })();
