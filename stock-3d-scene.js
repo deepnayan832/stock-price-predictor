@@ -1,6 +1,6 @@
 /**
  * 3D Financial Horizon & Holographic Volatility Wave Scene
- * Pure WebGL / Canvas implementation with zero external dependencies.
+ * Canvas 2D projection of simulated data.
  * Designed for 60fps performance, battery efficiency, and mobile responsiveness.
  */
 
@@ -13,8 +13,7 @@
 
     var canvas = document.createElement('canvas');
     canvas.className = 'stock-3d-canvas';
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Interactive 3D financial volatility wave and candlestick horizon preview');
+    canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
 
     var ctx = canvas.getContext('2d', { alpha: true });
@@ -27,9 +26,6 @@
     var targetRotX = 0.35;
     var targetRotY = 0.2;
     var time = 0;
-    var lastTimestamp = 0;
-    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    function shouldAnimate() { return isVisible && !document.hidden && !(motionQuery && motionQuery.matches); }
 
     // Generate 3D Market Grid & Candlesticks
     var cols = 14;
@@ -54,8 +50,7 @@
     }
 
     function resize() {
-      var lowPower = window.innerWidth < 640 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-      var dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
 
@@ -66,13 +61,37 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      render();
     }
 
     window.addEventListener('resize', resize);
+    container.addEventListener('viewchange', function () {
+      if (container.style.display !== 'none') resize();
+      syncLoop();
+    });
     resize();
+
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var prefersReduced = Boolean(motionQuery && motionQuery.matches);
+    var isPaused = false;
+    var pauseBtn = document.getElementById('stock-pause-btn');
+    var resetBtn = document.getElementById('stock-reset-btn');
+
+    function syncLoop() {
+      if (container.style.display !== 'none' && isVisible && !document.hidden && !isPaused && !prefersReduced) {
+        if (!animId) animId = requestAnimationFrame(loop);
+      } else {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+        render();
+      }
+    }
 
     // Mouse / Touch perspective tilt
     function onPointerMove(e) {
+      if (isPaused || prefersReduced) return;
       var clientX = e.touches ? e.touches[0].clientX : e.clientX;
       var clientY = e.touches ? e.touches[0].clientY : e.clientY;
       var rect = canvas.getBoundingClientRect();
@@ -85,50 +104,77 @@
       targetRotX = 0.35 - normY * 0.25;
     }
 
-    window.addEventListener('mousemove', onPointerMove, { passive: true });
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
-
-    function syncAnimation() {
-      if (shouldAnimate()) {
-        if (!animId) {
-          lastTimestamp = performance.now();
-          animId = requestAnimationFrame(loop);
-        }
+    container.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); targetRotY -= 0.18; }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); targetRotY += 0.18; }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); targetRotX -= 0.12; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); targetRotX += 0.12; }
+      else if (e.key.toLowerCase() === 'r' || e.key === '0') {
+        e.preventDefault();
+        targetRotX = 0.35;
+        targetRotY = 0;
       } else {
-        if (animId) {
-          cancelAnimationFrame(animId);
-          animId = null;
-        }
-        render();
+        return;
       }
+      rotX = targetRotX;
+      rotY = targetRotY;
+      render();
+    });
+
+    if (pauseBtn) {
+      pauseBtn.disabled = prefersReduced;
+      pauseBtn.addEventListener('click', function () {
+        isPaused = !isPaused;
+        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+        pauseBtn.setAttribute('aria-pressed', String(isPaused));
+        syncLoop();
+      });
     }
 
-    document.addEventListener('visibilitychange', syncAnimation);
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        targetRotX = 0.35;
+        targetRotY = 0;
+        rotX = 0.35;
+        rotY = 0;
+        time = 0;
+        render();
+      });
+    }
+
+    canvas.addEventListener('mousemove', onPointerMove, { passive: true });
+    canvas.addEventListener('touchmove', onPointerMove, { passive: true });
+    document.addEventListener('visibilitychange', syncLoop);
     if (motionQuery && motionQuery.addEventListener) {
-      motionQuery.addEventListener('change', syncAnimation);
+      motionQuery.addEventListener('change', function (e) {
+        prefersReduced = e.matches;
+        if (pauseBtn) pauseBtn.disabled = prefersReduced;
+        syncLoop();
+      });
     }
 
+    // IntersectionObserver for CPU/GPU power efficiency
     if ('IntersectionObserver' in window) {
       var observer = new IntersectionObserver(function (entries) {
-        if (!entries[0]) return;
-        isVisible = entries[0].isIntersecting;
-        syncAnimation();
+        isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        syncLoop();
       }, { threshold: 0.1 });
       observer.observe(canvas);
     }
 
-    function loop(now) {
-      if (!shouldAnimate()) {
-        animId = null;
+    var previousTime;
+    function loop(timestamp) {
+      animId = null;
+      if (!isVisible || document.hidden || isPaused || prefersReduced) {
+        render();
         return;
       }
 
-      var dt = Math.min(Math.max(((now || performance.now()) - lastTimestamp) / 1000, 0), 0.1);
-      lastTimestamp = now || performance.now();
-
-      time += dt * 1.3;
-      rotX += (targetRotX - rotX) * Math.min(1, dt * 5);
-      rotY += (targetRotY - rotY) * Math.min(1, dt * 5);
+      var now = timestamp ?? performance.now();
+      time += Math.min(64, now - (previousTime ?? now)) * 0.00132;
+      previousTime = now;
+      rotX += (targetRotX - rotX) * 0.08;
+      rotY += (targetRotY - rotY) * 0.08;
 
       render();
       animId = requestAnimationFrame(loop);
@@ -242,7 +288,8 @@
       }
     }
 
-    syncAnimation();
+    loop();
+    if (prefersReduced || isPaused) render();
   }
 
   // 3D Card Tilt Interaction
@@ -294,6 +341,7 @@
       btn2D.setAttribute('aria-pressed', 'false');
       c3D.style.display = 'block';
       c2D.style.display = 'none';
+      c3D.dispatchEvent(new Event('viewchange'));
     });
 
     btn2D.addEventListener('click', function () {
@@ -303,23 +351,22 @@
       btn3D.setAttribute('aria-pressed', 'false');
       c2D.style.display = 'block';
       c3D.style.display = 'none';
+      c3D.dispatchEvent(new Event('viewchange'));
     });
   }
 
-  // Copy command buttons (externalized for strict script-src 'self' CSP)
   function initCopyButtons() {
     document.querySelectorAll('button[data-copy]').forEach(function (button) {
-      button.addEventListener('click', async function () {
+      button.addEventListener('click', function () {
         var target = document.getElementById(button.getAttribute('data-copy'));
-        if (!target) return;
-        try {
-          await navigator.clipboard.writeText(target.textContent);
+        if (!target || !navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(target.textContent || '').then(function () {
           var original = button.textContent;
           button.textContent = 'Copied!';
           window.setTimeout(function () { button.textContent = original; }, 1400);
-        } catch (error) {
-          button.textContent = 'Select and copy the commands';
-        }
+        }).catch(function () {
+          button.textContent = 'Select and copy';
+        });
       });
     });
   }
