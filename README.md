@@ -11,7 +11,7 @@ A beginner-friendly Python project that downloads daily historical stock prices,
     <img src="https://img.shields.io/badge/Live_App-Streamlit-10b981?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live App" />
   </a>
   <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/tests.yml" target="_blank">
-    <img src="https://img.shields.io/badge/CI-Passing-22c55e?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI Status" />
+    <img src="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/tests.yml/badge.svg" alt="CI Status" />
   </a>
   <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/codeql.yml" target="_blank">
     <img src="https://img.shields.io/badge/CodeQL-Enabled-181717?style=for-the-badge&logo=github" alt="CodeQL" />
@@ -28,6 +28,12 @@ A beginner-friendly Python project that downloads daily historical stock prices,
 </p>
 
 ---
+
+## Results and exports
+
+The CSV download includes every walk-forward test date, actual prices, model outputs and the previous-close baseline. Downloading reruns only the export widget, keeping the forecast visible.
+
+The 2D and 3D tabs show the latest 150 test sessions at most. The 3D tab also includes a table with exact values. The separate GitHub Pages preview uses simulated data.
 
 ## What the app does
 
@@ -55,12 +61,12 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 | **Metrics** | MAE, RMSE, R², directional accuracy, plus a previous-close baseline |
 | **Next-session forecast** | Point estimate for the next trading session |
 | **Charts** | Historical price line chart and actual-vs-predicted test chart (Plotly) |
+| **Safe CSV export** | Export walk-forward test predictions to CSV with CWE-1236 formula-injection protection (`safe_csv_cell`) |
+| **3D Showcase** | Interactive 3D Volatility Horizon canvas with keyboard rotation, Pause/Resume & Reset controls, and strict `script-src 'self'` CSP |
 | **Caching** | One-hour cache expiry; manual refresh to bypass cache |
-| **Tests** | Unit tests for feature construction and model workflow |
+| **Tests** | Unit & Streamlit AppTest suite for feature construction, model workflow, CSV safety & showcase CSP |
 
 ## Deploy or update the interactive app online
-
-The GitHub Pages showcase uses simulated values for its 2D chart and 3D preview. You can pause and resume the 3D motion with the preview control. The preview also pauses when it is offscreen or when its tab is hidden, and follows the system reduced-motion preference. The Streamlit application is the entry point for historical data and model evaluation.
 
 1. Open the [one-click Streamlit deployment link](https://share.streamlit.io/deploy?repository=deepnayan832%2Fstock-price-predictor&branch=main&mainModule=app.py).
 2. Sign in to Streamlit Community Cloud with GitHub and authorize access to this public repository.
@@ -136,8 +142,10 @@ stock-price-predictor/
 │   ├── test_market_data.py  # Market data fetch and validation tests
 │   └── test_predictor.py    # Feature construction and model workflow tests
 ├── .streamlit/config.toml   # Streamlit theme configuration
-├── index.html               # Static GitHub Pages homepage
-├── stock-3d-scene.js        # Canvas scene and visualization toggles
+├── index.html               # Static GitHub Pages homepage (strict CSP, SEO, responsive)
+├── stock-3d-scene.js        # Interactive 3D volatility horizon & card tilt controls
+├── favicon.svg / robots.txt / sitemap.xml
+├── SECURITY.md              # Security controls & vulnerability reporting policy
 ├── .nojekyll                # Bypass Jekyll processing on GitHub Pages
 ├── .gitignore               # Git ignore rules
 ├── CONTRIBUTING.md          # Contribution guidelines
@@ -147,12 +155,6 @@ stock-price-predictor/
     ├── tests.yml            # CI: unit tests on Python 3.11/3.12
     └── pages.yml            # GitHub Pages deployment for static homepage
 ```
-
-## Static homepage
-
-`index.html` is published by `.github/workflows/pages.yml` and offers a canvas-drawn 3D horizon plus a 2D SVG chart. **Both views use simulated sample values**; the page has no market-data feed and labels the data accordingly. Real evaluation happens in the Streamlit app.
-
-The scene respects `prefers-reduced-motion`: animation and pointer tilt stop when reduced motion is requested, and rendering pauses while the scene is outside the viewport.
 
 ## Data & limitations
 

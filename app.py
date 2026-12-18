@@ -6,11 +6,25 @@ from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
 
+from csv_export import format_walk_forward_csv
 from market_data import HISTORICAL_PERIODS, fetch_daily_history, validate_ticker_symbol
 
 logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="Stock Price Predictor", page_icon="📈", layout="wide")
+
+
+@st.fragment
+def download_forecast(symbol: str, predictions: pd.DataFrame) -> None:
+    """Keep the result visible when Streamlit reruns the download widget."""
+    st.download_button(
+        "Download walk-forward predictions CSV",
+        data=format_walk_forward_csv(predictions),
+        file_name=f"{symbol.lower().replace('^', 'idx_')}-walk-forward-predictions.csv",
+        mime="text/csv",
+    )
+
+
 st.markdown(
     """
     <style>
@@ -120,8 +134,8 @@ with st.sidebar:
     with st.form("prediction_settings"):
         ticker = st.text_input("Yahoo Finance ticker", value="RELIANCE.NS", help="Examples: RELIANCE.NS, TCS.NS, INFY.NS, AAPL")
         period = st.selectbox("Historical data", HISTORICAL_PERIODS, index=2)
-        run_prediction = st.form_submit_button("Run prediction", type="primary", width="stretch")
-        refresh_data = st.form_submit_button("Refresh data and run", width="stretch")
+        run_prediction = st.form_submit_button("Run prediction", type="primary", use_container_width=True)
+        refresh_data = st.form_submit_button("Refresh data and run", use_container_width=True)
     st.markdown("---")
     st.caption("For NSE-listed Indian shares, Yahoo Finance symbols commonly end in `.NS`. BSE symbols commonly end in `.BO`.")
 
@@ -196,14 +210,14 @@ with left:
     fig_history = go.Figure()
     fig_history.add_trace(go.Scatter(x=close.index, y=close.values, mode="lines", name="Adjusted close"))
     fig_history.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-    st.plotly_chart(fig_history, width="stretch")
+    st.plotly_chart(fig_history, use_container_width=True)
 
 with right:
     st.subheader("Model comparison")
     metric_display = evaluation.metrics.copy()
     for col in ("MAE", "RMSE", "R²", "Directional Accuracy (%)"):
         metric_display[col] = metric_display[col].map(lambda x: f"{x:,.3f}" if pd.notna(x) else "N/A")
-    st.dataframe(metric_display, hide_index=True, width="stretch")
+    st.dataframe(metric_display, hide_index=True, use_container_width=True)
     st.caption(f"Chronological test segment starts {evaluation.split_date:%d %b %Y}. Lower MAE/RMSE is better; R² can be negative.")
 
 st.subheader("Actual vs predicted values on the walk-forward test")
@@ -214,7 +228,7 @@ with chart_2d:
     fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual"))
     fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}"))
     fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-    st.plotly_chart(fig_test, width="stretch")
+    st.plotly_chart(fig_test, use_container_width=True)
 
 with chart_3d:
     st.caption(f"Latest {len(test)} test sessions. Each series has its own lane. Drag to rotate or use the table below for exact values.")
@@ -244,9 +258,11 @@ with chart_3d:
             camera=dict(eye=dict(x=1.5, y=-1.6, z=1.05), projection=dict(type="orthographic")),
         ),
     )
-    st.plotly_chart(fig_test_3d, width="stretch", config={"scrollZoom": False})
+    st.plotly_chart(fig_test_3d, use_container_width=True, config={"scrollZoom": False})
     with st.expander("Walk-forward test values"):
-        st.dataframe(test.rename_axis("Test date"), width="stretch")
+        st.dataframe(test.rename_axis("Test date"), use_container_width=True)
+
+download_forecast(symbol, evaluation.test_predictions)
 
 with st.expander("How to interpret this result"):
     st.markdown(
