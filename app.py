@@ -6,11 +6,25 @@ from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
 
+from csv_export import format_walk_forward_csv
 from market_data import HISTORICAL_PERIODS, fetch_daily_history, validate_ticker_symbol
 
 logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="Stock Price Predictor", page_icon="📈", layout="wide")
+
+
+@st.fragment
+def download_forecast(symbol: str, predictions: pd.DataFrame) -> None:
+    """Keep the result visible when Streamlit reruns the download widget."""
+    st.download_button(
+        "Download walk-forward predictions CSV",
+        data=format_walk_forward_csv(predictions),
+        file_name=f"{symbol.lower().replace('^', 'idx_')}-walk-forward-predictions.csv",
+        mime="text/csv",
+    )
+
+
 st.markdown(
     """
     <style>
@@ -230,14 +244,7 @@ fig_test.update_layout(
 )
 st.plotly_chart(fig_test, use_container_width=True)
 
-safe_symbol = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in symbol)
-csv_bytes = evaluation.test_predictions.to_csv(index_label="Date").encode("utf-8")
-st.download_button(
-    "Download walk-forward predictions (CSV)",
-    data=csv_bytes,
-    file_name=f"{safe_symbol}_walk_forward_predictions.csv",
-    mime="text/csv",
-)
+download_forecast(symbol, evaluation.test_predictions)
 
 with st.expander("How to interpret this result"):
     st.markdown(

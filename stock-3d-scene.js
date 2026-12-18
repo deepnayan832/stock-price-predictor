@@ -1,6 +1,6 @@
 /**
  * 3D Financial Horizon & Holographic Volatility Wave Scene
- * Pure WebGL / Canvas implementation with zero external dependencies.
+ * Canvas 2D projection of simulated data.
  * Designed for 60fps performance, battery efficiency, and mobile responsiveness.
  */
 
@@ -11,7 +11,6 @@
     var container = document.getElementById('stock-3d-canvas-container');
     if (!container) return;
 
-    var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var canvas = document.createElement('canvas');
     canvas.className = 'stock-3d-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -62,44 +61,111 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      render();
     }
 
     window.addEventListener('resize', resize);
+    container.addEventListener('viewchange', function () {
+      if (container.style.display !== 'none') resize();
+      syncLoop();
+    });
     resize();
 
-    if (!prefersReduced) {
-      // Mouse / Touch perspective tilt
-      function onPointerMove(e) {
-        var point = e.touches && e.touches.length ? e.touches[0] : e;
-        if (!point || typeof point.clientX !== 'number') return;
-        var rect = canvas.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var prefersReduced = Boolean(motionQuery && motionQuery.matches);
+    var isPaused = false;
+    var pauseBtn = document.getElementById('stock-pause-btn');
+    var resetBtn = document.getElementById('stock-reset-btn');
 
-        var normX = ((point.clientX - rect.left) / rect.width) * 2 - 1;
-        var normY = ((point.clientY - rect.top) / rect.height) * 2 - 1;
-
-        targetRotY = normX * 0.45;
-        targetRotX = 0.35 - normY * 0.25;
-      }
-
-      window.addEventListener('mousemove', onPointerMove, { passive: true });
-      window.addEventListener('touchmove', onPointerMove, { passive: true });
-
-      // IntersectionObserver for CPU/GPU power efficiency
-      if ('IntersectionObserver' in window) {
-        var observer = new IntersectionObserver(function (entries) {
-          isVisible = entries[0].isIntersecting && container.style.display !== 'none';
-          if (isVisible && !animId) {
-            loop();
-          }
-        }, { threshold: 0.1 });
-        observer.observe(canvas);
+    function syncLoop() {
+      if (container.style.display !== 'none' && isVisible && !document.hidden && !isPaused && !prefersReduced) {
+        if (!animId) animId = requestAnimationFrame(loop);
+      } else {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+        render();
       }
     }
 
+    // Mouse / Touch perspective tilt
+    function onPointerMove(e) {
+      if (isPaused || prefersReduced) return;
+      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      var rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      var normX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      var normY = ((clientY - rect.top) / rect.height) * 2 - 1;
+
+      targetRotY = normX * 0.45;
+      targetRotX = 0.35 - normY * 0.25;
+    }
+
+    container.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); targetRotY -= 0.18; }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); targetRotY += 0.18; }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); targetRotX -= 0.12; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); targetRotX += 0.12; }
+      else if (e.key.toLowerCase() === 'r' || e.key === '0') {
+        e.preventDefault();
+        targetRotX = 0.35;
+        targetRotY = 0;
+      } else {
+        return;
+      }
+      rotX = targetRotX;
+      rotY = targetRotY;
+      render();
+    });
+
+    if (pauseBtn) {
+      pauseBtn.disabled = prefersReduced;
+      pauseBtn.addEventListener('click', function () {
+        isPaused = !isPaused;
+        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+        pauseBtn.setAttribute('aria-pressed', String(isPaused));
+        syncLoop();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        targetRotX = 0.35;
+        targetRotY = 0;
+        rotX = 0.35;
+        rotY = 0;
+        time = 0;
+        render();
+      });
+    }
+
+    canvas.addEventListener('mousemove', onPointerMove, { passive: true });
+    canvas.addEventListener('touchmove', onPointerMove, { passive: true });
+    document.addEventListener('visibilitychange', syncLoop);
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', function (e) {
+        prefersReduced = e.matches;
+        if (pauseBtn) pauseBtn.disabled = prefersReduced;
+        syncLoop();
+      });
+    }
+
+    // IntersectionObserver for CPU/GPU power efficiency
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        syncLoop();
+      }, { threshold: 0.1 });
+      observer.observe(canvas);
+    }
+
     function loop() {
-      if (!isVisible) {
-        animId = null;
+      animId = null;
+      if (!isVisible || document.hidden || isPaused || prefersReduced) {
+        render();
         return;
       }
 
@@ -219,20 +285,21 @@
       }
     }
 
-    if (prefersReduced) {
-      render();
-    } else {
-      loop();
-    }
+    loop();
+    if (prefersReduced || isPaused) render();
   }
 
-  // Subtle Spotlight Glare Tracking without tilting selectable code blocks
+  // 3D Card Tilt Interaction
   function init3DCards() {
     var cards = document.querySelectorAll('.card, .metric, .visual, .step, .runbox');
-    var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     cards.forEach(function (card) {
+      card.addEventListener('mouseenter', function () {
+        card.style.transition = 'transform 0.12s cubic-bezier(0.2, 0, 0, 1)';
+      });
+
       card.addEventListener('mousemove', function (e) {
         var rect = card.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
@@ -240,8 +307,17 @@
         var x = (e.clientX - rect.left) / rect.width;
         var y = (e.clientY - rect.top) / rect.height;
 
+        var rotX = (0.5 - y) * 10;
+        var rotY = (x - 0.5) * 10;
+
+        card.style.transform = 'perspective(900px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) scale3d(1.02, 1.02, 1.02)';
         card.style.setProperty('--card-x', (x * 100).toFixed(1) + '%');
         card.style.setProperty('--card-y', (y * 100).toFixed(1) + '%');
+      });
+
+      card.addEventListener('mouseleave', function () {
+        card.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+        card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
       });
     });
   }
@@ -262,7 +338,7 @@
       btn2D.setAttribute('aria-pressed', 'false');
       c3D.style.display = 'block';
       c2D.style.display = 'none';
-      window.dispatchEvent(new Event('resize'));
+      c3D.dispatchEvent(new Event('viewchange'));
     });
 
     btn2D.addEventListener('click', function () {
@@ -272,22 +348,22 @@
       btn3D.setAttribute('aria-pressed', 'false');
       c2D.style.display = 'block';
       c3D.style.display = 'none';
+      c3D.dispatchEvent(new Event('viewchange'));
     });
   }
 
   function initCopyButtons() {
     document.querySelectorAll('button[data-copy]').forEach(function (button) {
-      button.addEventListener('click', async function () {
+      button.addEventListener('click', function () {
         var target = document.getElementById(button.getAttribute('data-copy'));
-        if (!target) return;
-        try {
-          await navigator.clipboard.writeText(target.textContent);
+        if (!target || !navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(target.textContent || '').then(function () {
           var original = button.textContent;
           button.textContent = 'Copied!';
           window.setTimeout(function () { button.textContent = original; }, 1400);
-        } catch (error) {
-          button.textContent = 'Select and copy the commands';
-        }
+        }).catch(function () {
+          button.textContent = 'Select and copy';
+        });
       });
     });
   }
