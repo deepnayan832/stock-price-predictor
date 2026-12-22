@@ -34,30 +34,18 @@
     var targetRotY = 0.2;
     var time = 0;
 
-    // Generate 3D Market Grid & Candlesticks
-    var cols = 14;
-    var rows = 8;
-    var gridPoints = [];
-
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        var baseHeight = Math.sin(c * 0.45) * 22 + Math.cos(r * 0.6) * 16;
-        gridPoints.push({
-          col: c,
-          row: r,
-          x: (c - (cols - 1) / 2) * 28,
-          z: (r - (rows - 1) / 2) * 26,
-          baseHeight: baseHeight,
-          phase: ((c * 0.73 + r * 1.17) % (Math.PI * 2)),
-          isCandle: (c + r) % 3 === 0,
-          candleHeight: 16 + ((c * 7 + r * 13) % 24),
-          isBull: (c + r) % 2 === 0
-        });
-      }
+    const compact = matchMedia('(pointer: coarse)').matches;
+    let slowFrames = 0;
+    let lowPower = compact;
+    // Deterministic geometry for the illustration, independent of market data.
+    function terrain(x, depth) {
+      const ridge = .16 * Math.sin(9*x + depth*1.5) + .09 * Math.sin(25*x - 2*depth);
+      const ripple = .025 * Math.sin(92*x + 3*depth + time*.55);
+      return ridge + ripple + .44*x + .07*Math.sin(depth*6 + time*.4);
     }
 
     function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.1 : 1.5);
       var width = container.clientWidth || 480;
       var height = container.clientHeight || 280;
 
@@ -185,6 +173,15 @@
       }
 
       var now = timestamp ?? performance.now();
+      const elapsed = now - (previousTime ?? now);
+      if (previousTime && elapsed < (lowPower ? 32 : 15)) {
+        animId = requestAnimationFrame(loop);
+        return;
+      }
+      if (!lowPower && elapsed > 50 && ++slowFrames > 12) {
+        lowPower = true;
+        resize();
+      }
       time += Math.min(64, now - (previousTime ?? now)) * 0.00132;
       previousTime = now;
       rotX += (targetRotX - rotX) * 0.08;
@@ -197,108 +194,59 @@
     function render() {
       var width = parseFloat(canvas.style.width) || 480;
       var height = parseFloat(canvas.style.height) || 280;
-      var cx = width / 2;
-      var cy = height / 2 + 10;
-
-      ctx.clearRect(0, 0, width, height);
-
-      var cosY = Math.cos(rotY);
-      var sinY = Math.sin(rotY);
-      var cosX = Math.cos(rotX);
-      var sinX = Math.sin(rotX);
-      var fov = 380;
-
-      // Calculate projected 3D points
-      var projected = [];
-      for (var i = 0; i < gridPoints.length; i++) {
-        var pt = gridPoints[i];
-        var dynamicWave = Math.sin(time * 1.5 + pt.phase) * 12 + Math.cos(time * 0.8 + pt.col * 0.4) * 8;
-        var y = -(pt.baseHeight + dynamicWave);
-
-        // Y-axis rotation
-        var x1 = pt.x * cosY + pt.z * sinY;
-        var y1 = y;
-        var z1 = -pt.x * sinY + pt.z * cosY;
-
-        // X-axis rotation
-        var y2 = y1 * cosX - z1 * sinX;
-        var z2 = y1 * sinX + z1 * cosX;
-
-        var scale = fov / (fov + z2 + 160);
-        projected.push({
-          col: pt.col,
-          row: pt.row,
-          px: cx + x1 * scale,
-          py: cy + y2 * scale,
-          depth: z2,
-          scale: scale,
-          isCandle: pt.isCandle,
-          candleHeight: pt.candleHeight * scale,
-          isBull: pt.isBull
-        });
+      ctx.clearRect(0,0,width,height);
+      const layers = lowPower ? 12 : 23;
+      const samples = lowPower ? 70 : 150;
+      const tilt = Math.sin(rotY) * .23;
+      function project(x, z, price) {
+        const depth = 1 / (1 + .18*z);
+        return {
+          x: width * (.5 + (x-.5) * depth + tilt*(z-.35)),
+          y: height * (.88 - .28*z - price*depth + Math.sin(rotX-.35)*.15*(z-.5))
+        };
       }
 
-      // Draw 3D Perspective Grid Wires
-      ctx.save();
-      ctx.strokeStyle = 'rgba(112, 240, 192, 0.15)';
-      ctx.lineWidth = 1;
-
-      // Column lines
-      for (var c = 0; c < cols; c++) {
+      // Back-to-front contour lines give the simulated chart a moving depth plane.
+      for (let row=layers; row>=0; row--) {
+        const z = row/layers;
         ctx.beginPath();
-        for (var r = 0; r < rows; r++) {
-          var p = projected[r * cols + c];
-          if (r === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
+        for (let i=0; i<=samples; i++) {
+          const x = i/samples*1.8-.4;
+          const pt = project(x,z,terrain(x,z)*.72);
+          ctx.lineTo(pt.x,pt.y);
         }
+        ctx.strokeStyle = 'rgba(60,235,189,' + (.12 + .38*z) + ')';
+        ctx.lineWidth = 1;
         ctx.stroke();
+        ctx.lineTo(width,height);
+        ctx.lineTo(0,height);
+        ctx.fillStyle = 'rgba(8,71,64,.13)';
+        ctx.fill();
       }
-
-      // Row lines
-      for (var r = 0; r < rows; r++) {
+      const count = Math.min(66,Math.floor(width/16));
+      const unit = width/count;
+      let prev = .18;
+      for (let i=0; i<count; i++) {
+        const x = (i+.5)/count;
+        const z = .32 + Math.sin(x*8)*.14;
+        const close = .13 + terrain(x,z)*.96 + .072*Math.sin(i*12.1) + .045*Math.sin(i*4);
+        const a = project(x,z,prev);
+        const b = project(x,z,close);
+        const high = Math.min(a.y,b.y), low = Math.max(a.y,b.y);
+        const rising = close >= prev;
+        const size = unit*.55;
+        ctx.strokeStyle = rising ? '#91ffd7' : '#ff978c';
         ctx.beginPath();
-        for (var c = 0; c < cols; c++) {
-          var p = projected[r * cols + c];
-          if (c === 0) ctx.moveTo(p.px, p.py);
-          else ctx.lineTo(p.px, p.py);
-        }
+        ctx.moveTo(a.x,high-7-(i%4)*2);
+        ctx.lineTo(a.x,low+9);
         ctx.stroke();
-      }
-      ctx.restore();
-
-      // Sort candles by depth and render
-      var candles = projected.filter(function (p) { return p.isCandle; });
-      candles.sort(function (a, b) { return b.depth - a.depth; });
-
-      for (var k = 0; k < candles.length; k++) {
-        var cd = candles[k];
-        var color = cd.isBull ? '#70f0c0' : '#ff7a85';
-        var alpha = Math.max(0.2, Math.min(0.9, cd.scale * 1.1));
-
-        ctx.save();
-        ctx.fillStyle = cd.isBull ? 'rgba(112, 240, 192, ' + alpha + ')' : 'rgba(255, 122, 133, ' + alpha + ')';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.2;
-
-        // Draw Candle Wick
-        ctx.beginPath();
-        ctx.moveTo(cd.px, cd.py - cd.candleHeight * 1.4);
-        ctx.lineTo(cd.px, cd.py + cd.candleHeight * 0.4);
-        ctx.stroke();
-
-        // Draw Candle Body (3D Box effect)
-        var bw = Math.max(3, 7 * cd.scale);
-        var bh = Math.max(4, cd.candleHeight);
-        ctx.fillRect(cd.px - bw / 2, cd.py - bh, bw, bh);
-        ctx.strokeRect(cd.px - bw / 2, cd.py - bh, bw, bh);
-
-        // Subtle outer glow stroke replaces expensive per-candle shadowBlur on mobile GPUs
-        if (cd.scale > 0.8) {
-          ctx.strokeStyle = cd.isBull ? 'rgba(112, 240, 192, 0.32)' : 'rgba(255, 122, 133, 0.32)';
-          ctx.lineWidth = 3.2;
-          ctx.strokeRect(cd.px - bw / 2, cd.py - bh, bw, bh);
-        }
-        ctx.restore();
+        const front = rising ? '#49eaae' : '#ff7f78';
+        const side = rising ? '#128466' : '#b04041';
+        ctx.fillStyle = side;
+        ctx.fillRect(a.x-size/2+2,high-2,size,Math.max(4,low-high));
+        ctx.fillStyle = front;
+        ctx.fillRect(a.x-size/2,high,size,Math.max(4,low-high));
+        prev = close;
       }
     }
 
@@ -308,7 +256,7 @@
 
   // 3D Card Tilt Interaction (fine pointers only, respects live reduced-motion changes)
   function init3DCards() {
-    var cards = document.querySelectorAll('.card, .metric, .visual, .step, .runbox');
+    var cards = document.querySelectorAll('.card');
     var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var finePointer = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
     if ((motionQuery && motionQuery.matches) || (finePointer && !finePointer.matches)) return;
@@ -365,11 +313,19 @@
 
     if (!btn3D || !btn2D || !c3D || !c2D) return;
 
+    const hint = document.querySelector('.visualnote');
+    const instructions = hint.textContent;
+    function setControls(active) {
+      document.getElementById('stock-pause-btn').hidden = !active;
+      document.getElementById('stock-reset-btn').hidden = !active;
+      hint.textContent = active ? instructions : 'Illustrative price and comparison curves. Open Streamlit to evaluate real history.';
+    }
     btn3D.addEventListener('click', function () {
       btn3D.classList.add('active');
       btn2D.classList.remove('active');
       btn3D.setAttribute('aria-pressed', 'true');
       btn2D.setAttribute('aria-pressed', 'false');
+      setControls(true);
       c3D.style.display = 'block';
       c2D.style.display = 'none';
       c3D.dispatchEvent(new Event('viewchange'));
@@ -380,6 +336,7 @@
       btn3D.classList.remove('active');
       btn2D.setAttribute('aria-pressed', 'true');
       btn3D.setAttribute('aria-pressed', 'false');
+      setControls(false);
       c2D.style.display = 'block';
       c3D.style.display = 'none';
       c3D.dispatchEvent(new Event('viewchange'));
@@ -429,6 +386,20 @@
       });
     }
   }
+
+  const menu = document.getElementById('menu');
+  function expand(open) {
+    menu.setAttribute('aria-expanded',String(open));
+    menu.textContent = open ? 'Close' : 'Menu';
+  }
+  menu.addEventListener('click', () => expand(menu.getAttribute('aria-expanded') !== 'true'));
+  document.querySelectorAll('.navlinks a').forEach(link => link.addEventListener('click', () => expand(false)));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      expand(false);
+      menu.focus();
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {

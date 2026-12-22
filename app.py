@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import logging
 from datetime import datetime, timezone
 
@@ -12,6 +13,14 @@ from market_data import HISTORICAL_PERIODS, fetch_daily_history, validate_ticker
 logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="Stock Price Predictor", page_icon="📈", layout="wide")
+
+
+def stretch_options(widget):
+    """Use the modern width API when available, retaining Streamlit 1.42 support."""
+    width = inspect.signature(widget).parameters.get("width")
+    if width and width.default in ("stretch", "content"):
+        return {"width": "stretch"}
+    return {"use_container_width": True}
 
 
 @st.fragment
@@ -33,17 +42,17 @@ st.markdown(
       color-scheme: dark;
       --stock-accent: #6ce9c2;
       --stock-line: rgba(148, 170, 205, .18);
-      --stock-surface: rgba(17, 27, 45, .9);
+      --stock-surface: rgba(9, 39, 32, .9);
     }
     .stApp {
       background:
-        radial-gradient(ellipse at 78% 0%, rgba(79, 119, 195, .17), transparent 34rem),
+        radial-gradient(ellipse at 78% 0%, rgba(29, 157, 129, .15), transparent 34rem),
         radial-gradient(ellipse at 4% 28%, rgba(87, 224, 187, .08), transparent 25rem),
-        #0a0f1b;
+        #041412;
     }
     [data-testid="stAppViewContainer"] { background: transparent; }
     [data-testid="stHeader"] {
-      background: rgba(8, 13, 23, .72);
+      background: rgba(4,20,18,.95);
       backdrop-filter: blur(14px);
     }
     [data-testid="stSidebar"] {
@@ -57,7 +66,7 @@ st.markdown(
     }
     h1, h2, h3 { letter-spacing: -.035em; }
     h1 { font-weight: 750; }
-    [data-testid="stCaptionContainer"] { color: #a7b6cd; }
+    [data-testid="stCaptionContainer"] { color: #b9d6cb; }
     code, [data-testid="stCaptionContainer"] code {
       color: #8af4d4 !important;
       background: rgba(15, 29, 48, 0.92) !important;
@@ -74,10 +83,10 @@ st.markdown(
       padding: 18px 20px;
       border: 1px solid var(--stock-line);
       border-radius: 18px;
-      background: linear-gradient(145deg, rgba(23, 35, 57, .96), rgba(14, 22, 38, .94));
+      background: linear-gradient(145deg, rgba(19, 56, 50, .96), rgba(9, 38, 35, .94));
       box-shadow: 0 16px 34px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .035);
     }
-    [data-testid="stMetricLabel"] { color: #a7b6cd; font-weight: 600; }
+    [data-testid="stMetricLabel"] { color: #b9d6cb; font-weight: 600; }
     [data-testid="stMetricValue"] { color: #f4f7fc; font-weight: 750; }
     [data-testid="stPlotlyChart"] {
       overflow: hidden;
@@ -94,7 +103,7 @@ st.markdown(
     [data-testid="stExpander"] {
       border: 1px solid var(--stock-line);
       border-radius: 14px;
-      background: rgba(17, 27, 45, .65);
+      background: rgba(9, 39, 32, .65);
     }
     [data-testid="stFormSubmitButton"] button,
     .stButton > button {
@@ -123,12 +132,38 @@ st.markdown(
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
+    [data-testid="stMainBlockContainer"] { max-width:1280px; padding-top:5.5rem; }
+    [data-testid="stMain"] h1 {
+      font:400 clamp(43px,5.5vw,82px)/1.05 Georgia,serif;
+      letter-spacing:-.05em; color:#e6fff3; padding-bottom:.35rem;
+    }
+    [data-testid="stMain"] h3 { font-family:Georgia,serif; font-weight:400; }
+    [data-testid="stForm"] {
+      padding:1.35rem; border-radius:14px; background:#09251f;
+      border:1px solid #2b5a4f;
+    }
+    [data-testid="stFormSubmitButton"] button[kind="secondaryFormSubmit"] {
+      color:#cfffea; background:transparent;
+    }
+    [data-testid="stMetricValue"] { font-size:clamp(19px,2vw,32px); }
+    [data-testid="stMetricValue"] > div { white-space:normal; overflow-wrap:anywhere; }
+    [data-testid="stCaptionContainer"] p, .stCaption p { color:#c6e4dc; }
+    .windows { display:grid; gap:13px; margin:16px 0; max-width:1080px; }
+    .windows div { display:flex; align-items:center; gap:4px; color:#bcdbd0; font:14px monospace; }
+    .windows span { width:5.5em; flex:none; }
+    .windows i, .windows b { height:18px; border-radius:3px; }
+    .windows i { background:#328a72; }
+    .windows b { background:#a2f7d6; width:14%; }
+    @media(max-width:768px) {
+      [data-testid="stMainBlockContainer"] { padding-top:4.5rem; }
+      [data-testid="stForm"] { padding:1rem; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
-st.title("📈 Stock Price Predictor")
-st.caption("Educational forecasting demo • Historical prices do not guarantee future performance.")
+st.title("Stock Price Predictor")
+st.caption("Compare two models against the previous close. Historical results do not guarantee future performance.")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -136,24 +171,38 @@ def load_history(symbol: str, selected_period: str) -> tuple[pd.DataFrame, datet
     return fetch_daily_history(symbol, selected_period), datetime.now(timezone.utc)
 
 
-with st.sidebar:
-    st.header("Settings")
-    with st.form("prediction_settings"):
+with st.form("prediction_settings"):
+    ticker_col, period_col, run_col, refresh_col = st.columns([1.45, 1, 1, 1.25], vertical_alignment="bottom")
+    with ticker_col:
         ticker = st.text_input("Yahoo Finance ticker", value="RELIANCE.NS", help="Examples: RELIANCE.NS, TCS.NS, INFY.NS, AAPL")
+    with period_col:
         period = st.selectbox("Historical data", HISTORICAL_PERIODS, index=2)
-        run_prediction = st.form_submit_button("Run prediction", type="primary", use_container_width=True)
-        refresh_data = st.form_submit_button("Refresh data and run", use_container_width=True)
-    st.markdown("---")
-    st.caption("For NSE-listed Indian shares, Yahoo Finance symbols commonly end in `.NS`. BSE symbols commonly end in `.BO`.")
+    with run_col:
+        run_prediction = st.form_submit_button("Run prediction", type="primary", **stretch_options(st.form_submit_button))
+    with refresh_col:
+        refresh_data = st.form_submit_button("Refresh data and run", **stretch_options(st.form_submit_button))
 
+st.caption("Use `.NS` for NSE listings or `.BO` for BSE listings. Daily data is cached for up to one hour.")
 
 if refresh_data:
     load_history.clear()
 
 if not run_prediction and not refresh_data:
     st.info("Choose a ticker and history period, then select **Run prediction**.")
-    st.markdown("### What this demo does")
-    st.markdown("- Downloads historical adjusted daily closing prices.\n- Compares Linear Regression and Random Forest with a previous-close baseline.\n- Evaluates across expanding chronological windows without random shuffling.\n- Selects the lower-MAE machine-learning model, retrains it on available history, and estimates the next session.")
+    st.subheader("How the backtest works")
+    st.write("Each round fits Linear Regression and Random Forest on earlier closes, then tests them against the next block of dates.")
+    st.markdown(
+        """
+        <div class="windows" aria-hidden="true">
+          <div><span>Round 1</span><i style="width:34%"></i><b></b></div>
+          <div><span>Round 2</span><i style="width:48%"></i><b></b></div>
+          <div><span>Round 3</span><i style="width:62%"></i><b></b></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption("Illustration · Dark green shows training history. Mint marks the unseen test dates. Block widths are schematic.")
+    st.write("The model with the lower mean absolute error is refitted on the full history for a one-session estimate. The previous close provides a baseline.")
     st.stop()
 
 try:
@@ -215,25 +264,25 @@ with left:
     import plotly.graph_objects as go
 
     fig_history = go.Figure()
-    fig_history.add_trace(go.Scatter(x=close.index, y=close.values, mode="lines", name="Adjusted close"))
-    fig_history.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-    st.plotly_chart(fig_history, use_container_width=True)
+    fig_history.add_trace(go.Scatter(x=close.index, y=close.values, mode="lines", name="Adjusted close", line=dict(color="#70edbb", width=2), fill="tozeroy", fillcolor="rgba(112,237,187,.09)"))
+    fig_history.update_layout(height=420, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
+    st.plotly_chart(fig_history, **stretch_options(st.plotly_chart))
 
 with right:
     st.subheader("Model comparison")
     metric_display = evaluation.metrics.copy()
     for col in ("MAE", "RMSE", "R²", "Directional Accuracy (%)"):
         metric_display[col] = metric_display[col].map(lambda x: f"{x:,.3f}" if pd.notna(x) else "N/A")
-    st.dataframe(metric_display, hide_index=True, use_container_width=True)
+    st.dataframe(metric_display, hide_index=True, **stretch_options(st.dataframe))
     st.caption(f"Chronological test segment starts {evaluation.split_date:%d %b %Y}. Lower MAE/RMSE is better; R² can be negative.")
 
 st.subheader("Actual vs predicted values on the walk-forward test")
 test = evaluation.test_predictions.tail(150)
 fig_test = go.Figure()
-fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual"))
-fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}"))
-fig_test.update_layout(height=420, margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
-st.plotly_chart(fig_test, use_container_width=True)
+fig_test.add_trace(go.Scatter(x=test.index, y=test["Actual"], mode="lines", name="Actual", line=dict(color="#70edbb")))
+fig_test.add_trace(go.Scatter(x=test.index, y=test[best_name], mode="lines", name=f"Predicted — {best_name}", line=dict(color="#82baff", dash="dot")))
+fig_test.update_layout(height=420, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=15, b=10), xaxis_title="Date", yaxis_title="Price", hovermode="x unified")
+st.plotly_chart(fig_test, **stretch_options(st.plotly_chart))
 
 download_forecast(symbol, evaluation.test_predictions)
 
