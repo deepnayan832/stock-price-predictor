@@ -82,10 +82,19 @@ def test_csv_formula_neutralization_and_walk_forward_export():
 def test_showcase_csp_seo_and_security_assets():
     root = Path(__file__).parents[1]
     html = (root / "index.html").read_text(encoding="utf-8")
+    scene_js = (root / "stock-3d-scene.js").read_text(encoding="utf-8")
+    pages_yml = (root / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    app_py = (root / "app.py").read_text(encoding="utf-8")
     assert "script-src 'self'" in html
     assert 'src="stock-3d-scene.js"' in html
     assert "<script>\n" not in html
     assert "./favicon.svg" in html
     assert 'class="skip-link"' in html
+    assert 'id="stock-3d-canvas-container" class="stock-3d-box" role="region"' in html
+    assert 'id="themeToggle"' in html
+    assert "webgl-fallback" in scene_js
+    assert "#8af4d4" in app_py
     for asset in ("favicon.svg", "robots.txt", "sitemap.xml", "SECURITY.md"):
         assert (root / asset).is_file(), f"Missing {asset}"
+    for copied in ("favicon.svg", "robots.txt", "sitemap.xml"):
+        assert copied in pages_yml, f"Pages workflow missing {copied}"

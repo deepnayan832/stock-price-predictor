@@ -17,7 +17,14 @@
     container.appendChild(canvas);
 
     var ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
+    if (!ctx) {
+      var fallback = document.createElement('div');
+      fallback.className = 'webgl-fallback';
+      fallback.setAttribute('role', 'status');
+      fallback.textContent = 'Interactive 3D market horizon preview is unavailable in this browser context. Switch to the 2D Chart tab to inspect the illustrative price curve.';
+      container.replaceChildren(fallback);
+      return;
+    }
 
     var animId = null;
     var isVisible = true;
@@ -359,14 +366,44 @@
     });
   }
 
+  function initThemeToggle() {
+    var btn = document.getElementById('themeToggle');
+    function applyTheme(theme) {
+      var next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      var isLight = next === 'light';
+      if (btn) {
+        btn.textContent = isLight ? 'Dark' : 'Light';
+        btn.setAttribute('aria-pressed', String(isLight));
+        btn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+      }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = isLight ? '#f4f7fb' : '#0b1020';
+    }
+    var saved = 'dark';
+    try {
+      if (window.localStorage && localStorage.getItem('stock-showcase-theme') === 'light') saved = 'light';
+    } catch (_) {}
+    applyTheme(saved);
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        try { if (window.localStorage) localStorage.setItem('stock-showcase-theme', next); } catch (_) {}
+        applyTheme(next);
+      });
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
+      initThemeToggle();
       initStock3DScene();
       init3DCards();
       initViewToggle();
       initCopyButtons();
     });
   } else {
+    initThemeToggle();
     initStock3DScene();
     init3DCards();
     initViewToggle();
