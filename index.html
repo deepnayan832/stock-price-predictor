@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#041412">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'">
   <meta name="description" content="Educational Python machine-learning stock price predictor comparing Linear Regression and Random Forest on expanding walk-forward windows.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Stock Price Predictor | Walk-Forward ML &amp; 3D Horizon">
+  <meta property="og:title" content="Stock Price Predictor | Walk-Forward ML &amp; 3D candles">
   <meta property="og:description" content="Compare Linear Regression and Random Forest against a naive baseline using expanding chronological evaluation windows.">
   <meta property="og:url" content="https://deepnayan832.github.io/stock-price-predictor/">
   <meta property="og:image" content="https://deepnayan832.github.io/stock-price-predictor/favicon.svg">
@@ -133,6 +133,99 @@
     html[data-theme="light"] .theme-toggle{background:#ffffff;border-color:#cbd5e1;color:#0f1f36}
     html[data-theme="light"] footer{border-top-color:var(--line)}
     html[data-theme="light"] footer a{color:#047857}
+    /* Market notebook */
+    :root { --bg:#041412; --text:#f2fff8; --muted:#aacbc2; --line:#264740; --mint:#71efc1; --panel:#0a211e; }
+    html { scroll-padding-top: 88px; }
+    body { background:var(--bg); }
+    .wrap { width:min(90%,1440px); }
+    header.wrap { position:sticky; top:0; z-index:10; background:var(--bg); }
+    nav { padding:14px 0; border-color:var(--line); }
+    .logo { background:var(--mint); border-radius:50%; color:var(--bg); font:italic bold 19px Georgia,serif; box-shadow:none; }
+    .hero { display:block; padding:60px 0 28px; }
+    .opening { display:grid; grid-template-columns:1.25fr 1fr; gap:6%; align-items:center; }
+    h1, h2 { font: 400 clamp(55px,6.6vw,105px)/.99 Georgia,serif; letter-spacing:-.055em; margin:0; }
+    h1 { max-width:none; }
+    .hero h1 span { background:none; color:var(--mint); -webkit-text-fill-color:currentColor; font-style:italic; }
+    h2 { font-size:clamp(36px,4.2vw,68px); }
+    .lead { margin:0; font-size:clamp(16px,1.4vw,21px); color:var(--muted); line-height:1.55; }
+    .actions { margin-top:20px; }
+    .btn, .btn.primary { border-radius:99px; font-size:15px; font-weight:600; padding:12px 20px; }
+    .btn.primary { color:#032219; background:#80f9c7; box-shadow:none; }
+    .actions .btn:not(.primary) { background:none; border-color:var(--line); }
+    html .hero .visual {
+      margin-top:48px; border:none; border-radius:0; padding:0; background:transparent;
+      box-shadow:none; backdrop-filter:none; transform:none; overflow:visible;
+    }
+    .visual::after { display:none; }
+    .visualtop { align-items:center; padding:12px 0; margin:0; border-block:1px solid var(--line); }
+    .visualtop strong { font: 500 14px Consolas,monospace; letter-spacing:.04em; color:var(--muted); }
+    .view-toggles { border:0; background:none; padding:0; gap:6px; }
+    .view-toggle { font-size:13px; min-height:36px; padding:6px 14px; color:var(--muted); border:1px solid var(--line); }
+    .view-toggle.active { background:var(--mint); box-shadow:none; color:var(--bg); }
+    .view-toggle[hidden] { display:none; }
+    .stock-3d-box, #stock-2d-chart-container { height:clamp(255px,23vw,390px); background:linear-gradient(180deg,#041412,#07302a); border-radius:0; }
+    .chart { width:100%; height:100%; }
+    .visualnote { text-align:left; font-size:14px; margin:12px 0 0; }
+    .metrics { margin:30px 0 0; border-block:1px solid var(--line); gap:0; }
+    .metric, html[data-theme="light"] .metric { padding:20px 0; border:none; border-radius:0; background:none; backdrop-filter:none; }
+    .metric b { font:400 28px Georgia,serif; }
+    .metric span { font-size:15px; }
+    #features { display:grid; grid-template-columns:1fr 1.2fr; align-items:start; gap:7%; }
+    #features .sectionhead, #features .grid3 { display:block; }
+    .sectionhead .sub { font-size:17px; }
+    .grid3 .card, .flow .step {
+      background:none; border:none; box-shadow:none; border-radius:0;
+      padding:22px 0; border-top:1px solid var(--line); backdrop-filter:none;
+    }
+    .grid3 .card { display:grid; grid-template-columns:52px auto; gap:6px 14px; }
+    .grid3 .card .icon { grid-row:span 2; margin:0; }
+    .grid3 .card h3, .grid3 .card p { margin:0; }
+    .flow { gap:3%; }
+    .step .num { font:14px Consolas,monospace; letter-spacing:.1em; color:var(--mint); }
+    .runbox { background:var(--panel); box-shadow:none; border:1px solid var(--line); border-radius:12px; }
+    .nav-menu { display:none; }
+    @media(max-width:900px) {
+      .opening, #features { display:block; }
+      .hero { padding-top:36px; }
+      .lead { margin-top:20px; }
+      h1 { font-size:clamp(43px,9.5vw,72px); }
+      .hero .visual { margin-top:26px; }
+      .flow { gap:12px; }
+      .navlinks { gap:12px; }
+    }
+    @media(max-width:740px) {
+      nav { flex-wrap:wrap; gap:8px; }
+      .brand { gap:8px; font-size:15px; }
+      .logo { width:34px; height:34px; font-size:16px; }
+      .nav-menu { display:block; color:var(--text); border:1px solid var(--line); border-radius:20px; background:none; padding:9px 14px; }
+      .nav-menu[aria-expanded="false"] + .navlinks { display:none; }
+      .navlinks { width:100%; flex-wrap:wrap; font-size:14px; padding:12px 0; }
+      .visualtop { align-items:flex-start; flex-direction:column; }
+      .view-toggle { font-size:12px; padding:5px 9px; }
+      .view-toggles { flex-wrap:wrap; }
+      .actions { gap:8px; }
+      .actions .btn { font-size:14px; padding:11px 14px; }
+      .metrics { grid-template-columns:1fr; }
+      .metric { display:flex; align-items:center; gap:14px; padding:12px 0; }
+      .metric b { min-width:83px; }
+      .metric span { font-size:14px; }
+      .stock-3d-box, #stock-2d-chart-container { height:220px; }
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      .opening h1, .opening .lead, .opening .actions, .navlinks { animation:print-in .6s ease-out backwards; }
+      .opening .lead { animation-delay:.06s; }
+      .opening .actions { animation-delay:.13s; }
+      @keyframes print-in { from { opacity:0; transform:translateY(10px); } }
+    }
+
+    .sectionhead h2 { margin-bottom:18px; }
+    .visualnote { color:var(--muted); }
+    .grid3 .card, .flow .step { will-change:auto; }
+    @media(prefers-reduced-motion:no-preference) {
+      @supports(animation-timeline:view()) {
+        .flow .step, .sectionhead { animation:print-in linear both; animation-timeline:view(); animation-range:entry 0% entry 30%; }
+      }
+    }
   </style>
 </head>
 <body>
@@ -140,7 +233,8 @@
   <header class="wrap">
     <nav aria-label="Main navigation">
       <a class="brand" href="#top"><span class="logo">SP</span><span>Stock Price Predictor</span></a>
-      <div class="navlinks">
+      <button type="button" class="nav-menu" id="menu" aria-expanded="false" aria-controls="links">Menu</button>
+      <div class="navlinks" id="links">
         <a href="#features">Features</a>
         <a href="#workflow">Workflow</a>
         <a href="#run">Run locally</a>
@@ -152,28 +246,28 @@
 
   <main id="top" class="wrap" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <span class="pill"><span class="dot"></span> Open-source ML project</span>
-        <h1 id="hero-title">Explore prices. <br><span>Test predictions.</span></h1>
-        <p class="lead">A Python machine-learning project that compares Linear Regression and Random Forest on historical stock prices, with expanding walk-forward evaluation instead of random train/test splits.</p>
-        <div class="actions">
-          <a class="btn primary" href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/">Launch live app <span aria-hidden="true">↗</span></a>
-          <a class="btn" href="https://github.com/deepnayan832/stock-price-predictor">View source code ↗</a>
+      <div class="opening">
+        <h1 id="hero-title">Stock prices,<br><span>put to the test.</span></h1>
+        <div>
+          <p class="lead">Can a model beat the previous closing price? Compare Linear Regression and Random Forest on later trading sessions, then estimate the next close.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/">Open Streamlit ↗</a>
+            <a class="btn" href="#run">Run locally ↓</a>
+          </div>
         </div>
-        <p class="fine">Built with Python · scikit-learn · yfinance · Streamlit</p>
       </div>
 
       <div class="visual" role="group" aria-label="Interactive 3D stock market horizon and model evaluation chart">
         <div class="visualtop">
-          <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
+          <strong>Simulated market · No live data</strong>
           <div class="view-toggles" role="group" aria-label="Visualization and motion controls">
-            <button class="view-toggle active" aria-controls="stock-3d-canvas-container" id="view-toggle-3d" type="button" aria-pressed="true">3D Horizon</button>
+            <button class="view-toggle active" aria-controls="stock-3d-canvas-container" id="view-toggle-3d" type="button" aria-pressed="true">3D candles</button>
             <button class="view-toggle" aria-controls="stock-2d-chart-container" id="view-toggle-2d" type="button" aria-pressed="false">2D Chart</button>
             <button class="view-toggle" id="stock-pause-btn" type="button" aria-pressed="false">Pause</button>
             <button class="view-toggle" id="stock-reset-btn" type="button">Reset</button>
           </div>
         </div>
-        <div id="stock-3d-canvas-container" class="stock-3d-box" role="region" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
+        <div id="stock-3d-canvas-container" class="stock-3d-box" role="region" tabindex="0" aria-label="Interactive 3D simulated candlesticks. Move pointer or press arrow keys to tilt, R to reset."></div>
         <span id="stock-3d-status" class="sr-only" role="status" aria-live="polite"></span>
         <div id="stock-2d-chart-container" style="display:none">
           <svg class="chart" viewBox="0 0 520 245" role="img" aria-label="Illustrative, not live, price chart">
@@ -196,14 +290,14 @@
           <div class="metric"><b>RMSE</b><span>Penalizes large errors</span></div>
           <div class="metric"><b>R²</b><span>Relative fit score</span></div>
         </div>
-        <p class="visualnote">Both charts use simulated prices. Open the app to compare predictions with historical prices.</p>
+        <p class="visualnote">Move the pointer or use the arrow keys to tilt the 3D chart. Press R to reset.</p>
       </div>
     </section>
 
     <section id="features">
       <div class="sectionhead">
-        <h2>Built to learn, measure, and compare.</h2>
-        <p class="sub">The goal is not to promise a winning trade. It's to make the modeling process inspectable and compare predictions against a simple baseline.</p>
+        <h2>What goes into a forecast?</h2>
+        <p class="sub">The predictor learns from past prices. The test uses later dates to measure how far each prediction landed from the actual close.</p>
       </div>
       <div class="grid3">
         <article class="card"><div class="icon" aria-hidden="true">⌁</div><h3>Historical features</h3><p>Lagged closes, rolling averages and volatility, plus 5-, 10-, and 20-session momentum features.</p></article>
@@ -220,22 +314,38 @@
       <div class="flow">
         <div class="step"><div class="num">STEP 01</div><h3>Get price history</h3><p>Download adjusted daily closing prices through yfinance.</p></div>
         <div class="step"><div class="num">STEP 02</div><h3>Build features</h3><p>Construct lagged and rolling features using prior observations.</p></div>
-        <div class="step"><div class="num">STEP 03</div><h3>Test honestly</h3><p>Expand the training history and evaluate on later dates, without shuffling.</p></div>
+        <div class="step"><div class="num">STEP 03</div><h3>Test on later dates</h3><p>Expand the training history and evaluate on later dates, without shuffling.</p></div>
         <div class="step"><div class="num">STEP 04</div><h3>Compare errors</h3><p>Measure model errors and compare them with a naive baseline.</p></div>
       </div>
     </section>
 
     <section id="run">
       <div class="sectionhead">
-        <h2>Use the predictor online</h2>
-        <p class="sub">Deploy the existing Python app to Streamlit Community Cloud. After the one-time deployment, the app runs in the cloud and visitors can use it from a browser without installing Python locally.</p>
+        <h2>Run the predictor</h2>
+        <p class="sub">The hosted app may sleep between visits. For a local session, run these commands from the project folder in Windows PowerShell.</p>
       </div>
+      <details open style="margin:24px 0">
+        <summary style="cursor:pointer;color:var(--muted)">Local setup · Windows PowerShell</summary>
+        <div class="run" style="margin-top:14px">
+          <div class="runbox">
+            <h3>Install dependencies</h3>
+            <pre id="install-command">python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt</pre>
+            <button class="copy" data-copy="install-command" type="button">Copy install commands</button>
+          </div>
+          <div class="runbox">
+            <h3>Start Streamlit</h3>
+            <pre id="run-command">.\.venv\Scripts\python.exe -m streamlit run app.py</pre>
+            <button class="copy" data-copy="run-command" type="button">Copy run command</button>
+          </div>
+        </div>
+      </details>
       <div class="run">
         <div class="runbox">
           <h3>1. Deploy to Streamlit</h3>
           <p class="sub">Sign in with GitHub, review the repository settings, and deploy <code>app.py</code> from the <code>main</code> branch.</p>
           <div class="actions">
-            <a class="btn primary" href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/">Open live app ↗</a>
+            <a class="btn primary" href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/">Open Streamlit ↗</a>
             <a class="btn" href="https://share.streamlit.io/deploy?repository=deepnayan832%2Fstock-price-predictor&amp;branch=main&amp;mainModule=app.py">Deploy your own copy ↗</a>
           </div>
           <p class="fine">First deployment requires your own Streamlit/GitHub authorization. Choose a public app if you want others to use it.</p>
@@ -246,22 +356,7 @@
           <div class="note"><strong>Data timing:</strong> The app uses completed daily adjusted closes, omits the current session until its regular close, and caches data for up to one hour. Yahoo Finance availability and delays may vary; this is not a real-time exchange feed. Forecasts are estimates, not buy/sell signals.</div>
         </div>
       </div>
-      <details style="margin-top:18px">
-        <summary style="cursor:pointer;color:var(--muted)">Want to run it locally instead?</summary>
-        <div class="run" style="margin-top:14px">
-          <div class="runbox">
-            <h3>Install dependencies</h3>
-            <pre id="install-command">python -m venv .venv
-python -m pip install -r requirements.txt</pre>
-            <button class="copy" data-copy="install-command" type="button">Copy install commands</button>
-          </div>
-          <div class="runbox">
-            <h3>Start Streamlit</h3>
-            <pre id="run-command">python -m streamlit run app.py</pre>
-            <button class="copy" data-copy="run-command" type="button">Copy run command</button>
-          </div>
-        </div>
-      </details>
+
     </section>
   </main>
 

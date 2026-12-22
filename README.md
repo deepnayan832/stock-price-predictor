@@ -8,10 +8,10 @@ A beginner-friendly Python project that downloads daily historical stock prices,
 
 <p align="center">
   <a href="https://stock-price-predictor-jkqbqgjjy8emsxw4vkhtta.streamlit.app/" target="_blank">
-    <img src="https://img.shields.io/badge/Live_App-Streamlit-10b981?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live App" />
+    <img src="https://img.shields.io/badge/Open-Streamlit-10b981?style=for-the-badge&logo=streamlit&logoColor=white" alt="Open Streamlit" />
   </a>
   <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/tests.yml" target="_blank">
-    <img src="https://img.shields.io/badge/CI-Passing-22c55e?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI Status" />
+    <img src="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/tests.yml/badge.svg" alt="CI Status" />
   </a>
   <a href="https://github.com/deepnayan832/stock-price-predictor/actions/workflows/codeql.yml" target="_blank">
     <img src="https://img.shields.io/badge/CodeQL-Enabled-181717?style=for-the-badge&logo=github" alt="CodeQL" />
@@ -48,7 +48,7 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 | Feature | Description |
 |---|---|
 | **Historical data** | Daily adjusted close from Yahoo Finance (`yfinance`) |
-| **Configurable UI** | Streamlit sidebar: ticker, history period, run/refresh actions |
+| **Configurable UI** | Streamlit form with ticker, history period, run/refresh actions |
 | **Feature engineering** | Lagged closes, rolling averages/stds, momentum — using only information available before each target day |
 | **Two models** | Linear Regression and Random Forest (300 trees, min leaf 3) |
 | **Walk-forward evaluation** | Three expanding chronological test windows; no random train/test split |
@@ -56,7 +56,7 @@ Stock Price Predictor is an educational forecasting demo, not a trading system. 
 | **Next-session forecast** | Point estimate for the next trading session |
 | **Charts** | Historical price line chart and actual-vs-predicted test chart (Plotly) |
 | **Safe CSV export** | Export walk-forward test predictions to CSV with CWE-1236 formula-injection protection (`safe_csv_cell`) |
-| **3D Showcase** | Interactive 3D Volatility Horizon canvas with Dark/Light themes, keyboard rotation, Pause/Resume & Reset controls, accessible fallback, and strict `script-src 'self'` CSP |
+| **3D Showcase** | Interactive simulated 3D candlestick landscape canvas with Dark/Light themes, keyboard rotation, Pause/Resume & Reset controls, accessible fallback, and strict `script-src 'self'` CSP |
 | **Caching** | One-hour cache expiry; manual refresh to bypass cache |
 | **Tests** | Unit & Streamlit AppTest suite for feature construction, model workflow, CSV safety & showcase CSP |
 
