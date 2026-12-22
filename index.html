@@ -162,12 +162,12 @@
         <p class="fine">Built with Python · scikit-learn · yfinance · Streamlit</p>
       </div>
 
-      <div class="visual" aria-label="Interactive 3D stock market horizon and model evaluation chart">
+      <div class="visual" role="group" aria-label="Interactive 3D stock market horizon and model evaluation chart">
         <div class="visualtop">
           <div><div class="eyebrow">3D Market Intelligence</div><strong>Holographic Horizon & Volatility Wave</strong></div>
           <div class="view-toggles" role="group" aria-label="Visualization and motion controls">
-            <button class="view-toggle active" id="view-toggle-3d" type="button" aria-pressed="true">3D Horizon</button>
-            <button class="view-toggle" id="view-toggle-2d" type="button" aria-pressed="false">2D Chart</button>
+            <button class="view-toggle active" aria-controls="stock-3d-canvas-container" id="view-toggle-3d" type="button" aria-pressed="true">3D Horizon</button>
+            <button class="view-toggle" aria-controls="stock-2d-chart-container" id="view-toggle-2d" type="button" aria-pressed="false">2D Chart</button>
             <button class="view-toggle" id="stock-pause-btn" type="button" aria-pressed="false">Pause</button>
             <button class="view-toggle" id="stock-reset-btn" type="button">Reset</button>
           </div>
@@ -194,7 +194,7 @@
           <div class="metric"><b>RMSE</b><span>Penalizes large errors</span></div>
           <div class="metric"><b>R²</b><span>Relative fit score</span></div>
         </div>
-        <p class="visualnote">Real-time 3D prospective volatility horizon & educational model evaluation. Tilt with pointer.</p>
+        <p class="visualnote">Both charts use simulated prices. Open the app to compare predictions with historical prices.</p>
       </div>
     </section>
 
