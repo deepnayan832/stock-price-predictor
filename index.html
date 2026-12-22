@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,16 +50,20 @@
     .visual{position:relative;padding:24px;border:1px solid rgba(255,255,255,0.12);border-radius:26px;background:linear-gradient(160deg,rgba(18,30,54,0.85),rgba(10,17,32,0.92));box-shadow:0 28px 80px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.15);backdrop-filter:blur(20px);transform-style:preserve-3d;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
     .visual::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--card-x,50%) var(--card-y,50%),rgba(255,255,255,0.15) 0,transparent 65%);opacity:0;transition:opacity .3s ease;border-radius:inherit}
     .visual:hover::after{opacity:1}
-    .visualtop{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+    .visualtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;flex-wrap:wrap}
     .eyebrow{font-size:11px;color:var(--mint);text-transform:uppercase;letter-spacing:.12em;font-weight:800}
     
-    .view-toggles{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px}
-    .view-toggle{background:none;border:none;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer;transition:all .18s ease}
-    .view-toggle.active{background:rgba(0,245,160,0.15);color:var(--mint);box-shadow:0 2px 8px rgba(0,245,160,0.2)}
+    .view-toggles{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px}
+    .view-toggle{background:none;border:none;color:var(--muted);padding:5px 9px;border-radius:7px;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer;transition:all .18s ease}
+    .view-toggle.active,.view-toggle[aria-pressed="true"]{background:rgba(0,245,160,0.15);color:var(--mint);box-shadow:0 2px 8px rgba(0,245,160,0.2)}
     
     .stock-3d-box{position:relative;width:100%;height:270px;border-radius:16px;background:radial-gradient(ellipse at center,rgba(0,245,160,0.06) 0,transparent 70%);overflow:hidden;cursor:grab}
     .stock-3d-box:active{cursor:grabbing}
-    .stock-3d-canvas{width:100%;height:100%;display:block}
+    .stock-3d-canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .webgl-fallback{padding:24px;color:var(--text);font-size:14px;line-height:1.55}
+    .theme-toggle{border:1px solid var(--line);background:rgba(255,255,255,0.05);color:var(--text);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;min-height:36px}
+    .theme-toggle:hover{border-color:var(--mint);color:var(--mint)}
     
     .chart{width:100%;height:auto;display:block;overflow:visible}
     .visualnote{font-size:11px;color:#8596b5;margin:14px 0 0}
@@ -104,6 +108,31 @@
     @media(max-width:860px){.hero{grid-template-columns:1fr;gap:36px;padding-top:48px}.grid3{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}.run{grid-template-columns:1fr}}
     @media(max-width:560px){.wrap{width:min(100% - 24px,1160px)}nav{flex-wrap:wrap;gap:10px;padding:16px 0}.navlinks{width:100%;justify-content:space-between;gap:10px;font-size:12px}h1{font-size:clamp(30px,9vw,44px)}.hero{padding-top:32px}.visual{padding:16px;border-radius:20px}.visualtop{flex-direction:column;align-items:flex-start;gap:10px}.view-toggles{flex-wrap:wrap}.metrics{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.stock-3d-box{height:220px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+    html[data-theme="light"]{color-scheme:light;--bg:#f4f7fb;--panel:#ffffff;--panel2:#f8fafc;--text:#0f1f36;--muted:#42546e;--line:#cbd8e6;--mint:#047857;--blue:#1d4ed8;--amber:#92400e}
+    html[data-theme="light"] body{background:radial-gradient(ellipse at 85% -10%,rgba(4,120,87,0.08) 0,transparent 45%),radial-gradient(ellipse at 15% 30%,rgba(29,78,216,0.06) 0,transparent 40%),var(--bg);color:var(--text)}
+    html[data-theme="light"] nav{border-bottom-color:var(--line)}
+    html[data-theme="light"] h1 span{background:linear-gradient(135deg,#047857,#0e7490);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    html[data-theme="light"] .pill{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+    html[data-theme="light"] .dot{background:#059669;box-shadow:none}
+    html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#047857,#0e7490);color:#ffffff;box-shadow:0 8px 20px rgba(4,120,87,0.2)}
+    html[data-theme="light"] .btn:not(.primary){background:#ffffff;border-color:#cbd5e1;color:#0f1f36}
+    html[data-theme="light"] .visual,html[data-theme="light"] .card,html[data-theme="light"] .step,html[data-theme="light"] .runbox{background:#ffffff;border-color:var(--line);box-shadow:0 12px 30px rgba(15,23,42,0.06)}
+    html[data-theme="light"] .metric{background:#f8fafc;border-color:#cbd5e1}
+    html[data-theme="light"] .view-toggles{background:#f1f5f9;border-color:#cbd5e1}
+    html[data-theme="light"] .view-toggle{color:#334155}
+    html[data-theme="light"] .view-toggle.active,html[data-theme="light"] .view-toggle[aria-pressed="true"]{background:#047857;color:#ffffff;box-shadow:none}
+    html[data-theme="light"] .stock-3d-box{background:radial-gradient(ellipse at center,#12243f,#091223);color:#f3f6ff}
+    html[data-theme="light"] .stock-3d-box .webgl-fallback{color:#f3f6ff}
+    html[data-theme="light"] #stock-2d-chart-container{background:#091223;border-radius:16px;padding:10px}
+    html[data-theme="light"] .visualnote{color:#42546e}
+    html[data-theme="light"] .icon{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+    html[data-theme="light"] pre{background:#0f172a;color:#a7f3d0}
+    html[data-theme="light"] .copy{background:#f1f5f9;border-color:#cbd5e1;color:#0f1f36}
+    html[data-theme="light"] .copy:hover{background:#047857;border-color:#047857;color:#ffffff}
+    html[data-theme="light"] .note{background:#fffbeb;border-left-color:#b45309;color:#451a03}
+    html[data-theme="light"] .theme-toggle{background:#ffffff;border-color:#cbd5e1;color:#0f1f36}
+    html[data-theme="light"] footer{border-top-color:var(--line)}
+    html[data-theme="light"] footer a{color:#047857}
   </style>
 </head>
 <body>
@@ -116,6 +145,7 @@
         <a href="#workflow">Workflow</a>
         <a href="#run">Run locally</a>
         <a class="repo" href="https://github.com/deepnayan832/stock-price-predictor">GitHub ↗</a>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to light theme">Light</button>
       </div>
     </nav>
   </header>
@@ -143,7 +173,8 @@
             <button class="view-toggle" id="stock-reset-btn" type="button">Reset</button>
           </div>
         </div>
-        <div id="stock-3d-canvas-container" class="stock-3d-box" role="application" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
+        <div id="stock-3d-canvas-container" class="stock-3d-box" role="region" tabindex="0" aria-label="Interactive 3D holographic market horizon. Move pointer or press arrow keys to tilt, R to reset."></div>
+        <span id="stock-3d-status" class="sr-only" role="status" aria-live="polite"></span>
         <div id="stock-2d-chart-container" style="display:none">
           <svg class="chart" viewBox="0 0 520 245" role="img" aria-label="Illustrative, not live, price chart">
             <defs>

@@ -25,6 +25,7 @@ def download_forecast(symbol: str, predictions: pd.DataFrame) -> None:
     )
 
 
+
 st.markdown(
     """
     <style>
@@ -57,6 +58,12 @@ st.markdown(
     h1, h2, h3 { letter-spacing: -.035em; }
     h1 { font-weight: 750; }
     [data-testid="stCaptionContainer"] { color: #a7b6cd; }
+    code, [data-testid="stCaptionContainer"] code {
+      color: #8af4d4 !important;
+      background: rgba(15, 29, 48, 0.92) !important;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
     [data-testid="stAlert"] {
       border: 1px solid var(--stock-line);
       border-radius: 14px;

@@ -17,7 +17,14 @@
     container.appendChild(canvas);
 
     var ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
+    if (!ctx) {
+      var fallback = document.createElement('div');
+      fallback.className = 'webgl-fallback';
+      fallback.setAttribute('role', 'status');
+      fallback.textContent = 'Interactive 3D market horizon preview is unavailable in this browser context. Switch to the 2D Chart tab to inspect the illustrative price curve.';
+      container.replaceChildren(fallback);
+      return;
+    }
 
     var animId = null;
     var isVisible = true;
@@ -41,9 +48,9 @@
           x: (c - (cols - 1) / 2) * 28,
           z: (r - (rows - 1) / 2) * 26,
           baseHeight: baseHeight,
-          phase: Math.random() * Math.PI * 2,
+          phase: ((c * 0.73 + r * 1.17) % (Math.PI * 2)),
           isCandle: (c + r) % 3 === 0,
-          candleHeight: 15 + Math.random() * 25,
+          candleHeight: 16 + ((c * 7 + r * 13) % 24),
           isBull: (c + r) % 2 === 0
         });
       }
@@ -121,12 +128,18 @@
       render();
     });
 
+    var statusEl = document.getElementById('stock-3d-status');
+    function announce(msg) {
+      if (statusEl) statusEl.textContent = msg;
+    }
+
     if (pauseBtn) {
       pauseBtn.disabled = prefersReduced;
       pauseBtn.addEventListener('click', function () {
         isPaused = !isPaused;
         pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
         pauseBtn.setAttribute('aria-pressed', String(isPaused));
+        announce(isPaused ? '3D market horizon paused.' : '3D market horizon resumed.');
         syncLoop();
       });
     }
@@ -138,6 +151,7 @@
         rotX = 0.35;
         rotY = 0;
         time = 0;
+        announce('3D market horizon view reset.');
         render();
       });
     }
@@ -278,10 +292,10 @@
         ctx.fillRect(cd.px - bw / 2, cd.py - bh, bw, bh);
         ctx.strokeRect(cd.px - bw / 2, cd.py - bh, bw, bh);
 
-        // Subtle glow
+        // Subtle outer glow stroke replaces expensive per-candle shadowBlur on mobile GPUs
         if (cd.scale > 0.8) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 10 * cd.scale;
+          ctx.strokeStyle = cd.isBull ? 'rgba(112, 240, 192, 0.32)' : 'rgba(255, 122, 133, 0.32)';
+          ctx.lineWidth = 3.2;
           ctx.strokeRect(cd.px - bw / 2, cd.py - bh, bw, bh);
         }
         ctx.restore();
@@ -292,18 +306,34 @@
     if (prefersReduced || isPaused) render();
   }
 
-  // 3D Card Tilt Interaction
+  // 3D Card Tilt Interaction (fine pointers only, respects live reduced-motion changes)
   function init3DCards() {
     var cards = document.querySelectorAll('.card, .metric, .visual, .step, .runbox');
-    var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var finePointer = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+    if ((motionQuery && motionQuery.matches) || (finePointer && !finePointer.matches)) return;
+
+    function clearCard(card) {
+      card.style.removeProperty('transition');
+      card.style.removeProperty('transform');
+      card.style.removeProperty('--card-x');
+      card.style.removeProperty('--card-y');
+    }
+
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', function (e) {
+        if (e.matches) cards.forEach(clearCard);
+      });
+    }
 
     cards.forEach(function (card) {
       card.addEventListener('mouseenter', function () {
+        if (motionQuery && motionQuery.matches) return;
         card.style.transition = 'transform 0.12s cubic-bezier(0.2, 0, 0, 1)';
       });
 
       card.addEventListener('mousemove', function (e) {
+        if (motionQuery && motionQuery.matches) return;
         var rect = card.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -319,6 +349,7 @@
       });
 
       card.addEventListener('mouseleave', function () {
+        if (motionQuery && motionQuery.matches) return;
         card.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
         card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
       });
@@ -371,14 +402,44 @@
     });
   }
 
+  function initThemeToggle() {
+    var btn = document.getElementById('themeToggle');
+    function applyTheme(theme) {
+      var next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      var isLight = next === 'light';
+      if (btn) {
+        btn.textContent = isLight ? 'Dark' : 'Light';
+        btn.setAttribute('aria-pressed', String(isLight));
+        btn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+      }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = isLight ? '#f4f7fb' : '#0b1020';
+    }
+    var saved = 'dark';
+    try {
+      if (window.localStorage && localStorage.getItem('stock-showcase-theme') === 'light') saved = 'light';
+    } catch (_) {}
+    applyTheme(saved);
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        try { if (window.localStorage) localStorage.setItem('stock-showcase-theme', next); } catch (_) {}
+        applyTheme(next);
+      });
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
+      initThemeToggle();
       initStock3DScene();
       init3DCards();
       initViewToggle();
       initCopyButtons();
     });
   } else {
+    initThemeToggle();
     initStock3DScene();
     init3DCards();
     initViewToggle();
